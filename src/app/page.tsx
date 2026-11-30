@@ -12,7 +12,7 @@ import { TaskList } from "@/components/task/task-list";
 import { TaskListSkeleton } from "@/components/task/task-list-skeleton";
 import { SwipeableTaskContainer } from "@/components/task/swipeable-task-container";
 import { Fab } from "@/components/ui/fab";
-import { Avatar } from "@/components/ui/avatar";
+import { MemberAvatars } from "@/components/household/member-avatars";
 import { RecommendationSection } from "@/components/recommendation/recommendation-section";
 
 // 初期表示に不要な重いシート/モーダルは初回オープン時に遅延ロードする（起動バンドル削減）
@@ -41,6 +41,7 @@ import { useStapleItems } from "@/hooks/use-staple-items";
 import { useRealtimeStapleItems } from "@/hooks/use-realtime-staple-items";
 import { useRealtimeCategories } from "@/hooks/use-realtime-categories";
 import { useRealtimeResync } from "@/hooks/use-realtime-resync";
+import { useRecordMemberActivity } from "@/hooks/use-member-activity";
 import type { TabMeasurements } from "@/components/category/category-tabs";
 import type { IndicatorRefs } from "@/hooks/use-swipeable-tab";
 import type { Task, TaskRecommendation } from "@/types";
@@ -48,6 +49,7 @@ import type { Task, TaskRecommendation } from "@/types";
 export default function Home() {
   const router = useRouter();
   const { profile, members, householdName, loading } = usePageData();
+  useRecordMemberActivity(profile?.id, profile?.household_id);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isStapleOpen, setIsStapleOpen] = useState(false);
@@ -242,10 +244,13 @@ export default function Home() {
                 <div className="h-7 w-7 rounded-full bg-surface-strong animate-pulse" />
                 <div className="h-7 w-7 rounded-full bg-surface-strong animate-pulse" />
               </>
-            ) : (
-              members.map((m) => (
-                <Avatar key={m.id} profile={m} size="sm" />
-              ))
+            ) : profile?.household_id && (
+              <MemberAvatars
+                key={`${profile.id}:${profile.household_id}`}
+                householdId={profile.household_id}
+                currentUserId={profile.id}
+                members={members}
+              />
             )}
             <div className="h-5 w-px bg-border mx-1" />
             <button

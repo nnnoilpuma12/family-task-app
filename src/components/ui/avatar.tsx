@@ -26,18 +26,18 @@ export function Avatar({ profile, size = "md" }: AvatarProps) {
   // アップロード画像は背景画像として描画する（正方形にトリミング済みなので cover で崩れない）
   if (imageUrl) {
     return (
-      <div
+      <span
         role="img"
         aria-label={profile.nickname}
         title={profile.nickname}
         style={{ backgroundImage: `url("${encodeURI(imageUrl)}")` }}
-        className={`rounded-full bg-surface-strong bg-cover bg-center ${sizeClasses[size]}`}
+        className={`block rounded-full bg-surface-strong bg-cover bg-center ${sizeClasses[size]}`}
       />
     );
   }
 
   return (
-    <div
+    <span
       className={`flex items-center justify-center rounded-full bg-surface-strong font-bold text-foreground ${sizeClasses[size]}`}
       title={profile.nickname}
     >
@@ -46,6 +46,6 @@ export function Avatar({ profile, size = "md" }: AvatarProps) {
       ) : (
         profile.nickname.charAt(0) || "?"
       )}
-    </div>
+    </span>
   );
 }

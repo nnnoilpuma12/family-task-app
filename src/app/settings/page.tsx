@@ -10,6 +10,7 @@ import { NotificationSettings } from "@/components/settings/notification-setting
 import { useQueryClient } from "@tanstack/react-query";
 import { useCategories } from "@/hooks/use-categories";
 import { usePageData } from "@/hooks/use-page-data";
+import { useRecordMemberActivity } from "@/hooks/use-member-activity";
 import { clearCachedHousehold } from "@/lib/household-cache";
 import { clearPersistedQueryCache } from "@/lib/query-persist";
 import { removeCurrentPushSubscription } from "@/lib/push-subscription";
@@ -22,6 +23,7 @@ export default function SettingsPage() {
     redirectIfNoHousehold: false,
     fetchHousehold: true,
   });
+  useRecordMemberActivity(profile?.id, profile?.household_id);
   const { categories, addCategory, updateCategory, deleteCategory, reorderCategories } = useCategories(
     profile?.household_id ?? null
   );
