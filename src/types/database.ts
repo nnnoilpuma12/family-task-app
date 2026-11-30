@@ -119,6 +119,39 @@ export type Database = {
         }
         Relationships: []
       }
+      member_activity: {
+        Row: {
+          household_id: string
+          last_seen_at: string
+          profile_id: string
+        }
+        Insert: {
+          household_id: string
+          last_seen_at: string
+          profile_id: string
+        }
+        Update: {
+          household_id?: string
+          last_seen_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_activity_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_activity_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -420,6 +453,10 @@ export type Database = {
         }[]
       }
       join_household_with_code: { Args: { p_code: string }; Returns: string }
+      record_member_activity: {
+        Args: { p_household_id: string }
+        Returns: undefined
+      }
       record_staple_usage: {
         Args: { p_item_id: string }
         Returns: {
