@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 
 const PASSWORD = "member-activity-test-password";
 
+test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
 async function login(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("メールアドレス").fill(email);
@@ -45,8 +47,17 @@ test("a household partner comes online and their last access survives a reload",
 
   await page.clock.install();
   await login(page, viewerEmail);
+  const ownAvatar = page.getByRole("button", { name: /^確認役（自分）、/ });
+  await ownAvatar.tap();
+  await expect(page.getByText("確認役（自分）", { exact: true })).toBeVisible();
+  await expect(ownAvatar).not.toHaveClass(/ring-success/);
+
   const avatar = page.getByRole("button", { name: /^パートナー、/ });
   await expect(avatar).toHaveAccessibleName("パートナー、最終アクセス不明");
+  await avatar.tap();
+  await expect(page.getByText("最終アクセス不明", { exact: true })).toBeVisible();
+  await expect(ownAvatar).toHaveAttribute("aria-expanded", "false");
+  await avatar.tap();
   const activityReads = /\/rest\/v1\/member_activity\?/;
   // The new timestamp should reach the observer over the WebSocket.
   await page.route(activityReads, (route) => route.abort());
@@ -58,7 +69,7 @@ test("a household partner comes online and their last access survives a reload",
     await expect(avatar).toHaveAccessibleName("パートナー、オンライン", { timeout: 10_000 });
     await expect(avatar).toHaveClass(/ring-success/);
 
-    await avatar.click();
+    await avatar.tap();
     await expect(page.getByText("オンライン", { exact: true })).toBeVisible();
 
     const settingsHeartbeat = partnerPage.waitForResponse((response) =>
@@ -77,6 +88,6 @@ test("a household partner comes online and their last access survives a reload",
   await page.clock.fastForward(125_000);
   await expect(avatar).toHaveAccessibleName("パートナー、最終アクセス 2分前");
   await expect(avatar).not.toHaveClass(/ring-success/);
-  await avatar.click();
+  await avatar.tap();
   await expect(page.getByText("最終アクセス 2分前", { exact: true })).toBeVisible();
 });
