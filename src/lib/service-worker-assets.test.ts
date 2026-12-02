@@ -9,23 +9,24 @@ function worker() {
   const listeners = new Map<string, (event: unknown) => void>();
   const staleResponse = new Response("old image");
   const match = vi.fn().mockResolvedValue(staleResponse);
+  const put = vi.fn().mockResolvedValue(undefined);
   const fetch = vi.fn();
   runInNewContext(source, {
     self: {
       location: { origin: "https://app.example" },
       addEventListener: (name: string, listener: (event: unknown) => void) => listeners.set(name, listener),
     },
-    caches: { match },
+    caches: { match, open: vi.fn().mockResolvedValue({ put }) },
     fetch, URL,
   });
   const respondWith = vi.fn();
-  function request(path: string) {
-    listeners.get("fetch")?.({
-      request: new Request(`https://app.example${path}`),
-      respondWith,
-    });
+  const waitUntil = vi.fn();
+  function request(path: string, isNavigation = false) {
+    const request = new Request(`https://app.example${path}`);
+    if (isNavigation) Object.defineProperty(request, "mode", { value: "navigate" });
+    listeners.get("fetch")?.({ request, respondWith, waitUntil });
   }
-  return { request, respondWith, match, fetch, staleResponse };
+  return { request, respondWith, waitUntil, match, put, fetch, staleResponse };
 }
 
 describe("service worker installation assets", () => {
@@ -58,4 +59,28 @@ describe("service worker installation assets", () => {
       expect(await sw.respondWith.mock.calls[0]?.[0]).toBe(sw.staleResponse);
       expect(sw.fetch).not.toHaveBeenCalled();
     });
+
+  it("fetches and stores the current home document when the PWA is reopened online", async () => {
+    const sw = worker();
+    const current = new Response("current home");
+    sw.fetch.mockResolvedValue(current);
+    sw.request("/", true);
+
+    expect(sw.fetch).toHaveBeenCalledWith(expect.objectContaining({ mode: "navigate" }), { cache: "reload" });
+    expect(await sw.respondWith.mock.calls[0]?.[0]).toBe(current);
+    await sw.waitUntil.mock.calls[0]?.[0];
+    expect(sw.put).toHaveBeenCalledWith("/", expect.any(Response));
+    expect(await sw.put.mock.calls[0]?.[1].text()).toBe("current home");
+    expect(sw.match).not.toHaveBeenCalled();
+  });
+
+  it("still serves the saved home document when reopening offline", async () => {
+    const sw = worker();
+    sw.fetch.mockRejectedValue(new TypeError("Network unavailable"));
+    sw.request("/", true);
+
+    expect(await sw.respondWith.mock.calls[0]?.[0]).toBe(sw.staleResponse);
+    expect(sw.match).toHaveBeenCalledWith("/");
+    expect(sw.put).not.toHaveBeenCalled();
+  });
 });

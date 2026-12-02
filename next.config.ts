@@ -1,11 +1,14 @@
+import { randomUUID } from "node:crypto";
 import type { NextConfig } from "next";
 
 const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
   : null;
 const supabaseSocketOrigin = supabaseOrigin?.replace(/^http/, "ws");
+const appRelease = process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || randomUUID();
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_APP_RELEASE: appRelease },
   async headers() {
     return [
       {
@@ -13,6 +16,10 @@ const nextConfig: NextConfig = {
         source:
           "/(sw\\.js|manifest\\.json|favicon\\.png|apple-touch-icon\\.png|icon-.*\\.png|icon-badge\\.png)",
         headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+      {
+        source: "/sw.js",
+        headers: [{ key: "X-App-Release", value: appRelease }],
       },
       {
         source: "/:path*",

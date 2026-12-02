@@ -73,7 +73,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data?.type !== "CACHE_HOME") return;
   event.waitUntil(
-    fetch("/", { credentials: "include" }).then((response) => {
+    fetch("/", { credentials: "include", cache: "reload" }).then((response) => {
       if (!response.ok || response.redirected) return;
       return caches.open(SHELL_CACHE).then((cache) => cache.put("/", response));
     }).catch(() => {})
@@ -117,11 +117,12 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).then((response) => {
+      fetch(request, { cache: "reload" }).then((response) => {
         // The home document is static app shell; household data is fetched by
         // the client and remains in its user-scoped query cache.
         if (url.pathname === "/" && response.ok && !response.redirected) {
-          event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put("/", response.clone())));
+          const home = response.clone();
+          event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put("/", home)));
         }
         return response;
       }).catch(async () => {
