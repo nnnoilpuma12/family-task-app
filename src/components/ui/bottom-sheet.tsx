@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import { useDialogAccessibility } from "@/hooks/use-dialog-accessibility";
 
 interface BottomSheetProps {
@@ -16,6 +16,7 @@ export function BottomSheet({ isOpen, onClose, title, children, elevated = false
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isTablet, setIsTablet] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const dragControls = useDragControls();
   useDialogAccessibility(isOpen, onClose, dialogRef);
 
   useEffect(() => {
@@ -64,7 +65,8 @@ export function BottomSheet({ isOpen, onClose, title, children, elevated = false
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            tabIndex={-1}
+            onTap={onClose}
           />
           <motion.div
             ref={dialogRef}
@@ -85,14 +87,23 @@ export function BottomSheet({ isOpen, onClose, title, children, elevated = false
             animate={{ y: 0, transition: { type: "spring", damping: 25, stiffness: 300 } }}
             exit={{ y: "100%", transition: { type: "tween", duration: 0.18, ease: "easeIn" } }}
             drag={isTablet ? false : "y"}
-            dragConstraints={isTablet ? undefined : { top: 0 }}
+            dragControls={dragControls}
+            dragListener={false}
+            dragSnapToOrigin
+            dragConstraints={isTablet ? undefined : { top: 0, bottom: 0 }}
             dragElastic={isTablet ? undefined : 0.2}
             onDragEnd={isTablet ? undefined : (_, info) => {
               if (info.offset.y > 100) onClose();
             }}
           >
             <div className="sticky top-0 z-10 bg-surface rounded-t-xl pt-3 pb-2 px-4">
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border-strong md:hidden" />
+              <div
+                className="mx-auto -mt-3 mb-1 flex h-5 w-24 touch-none items-center justify-center md:hidden"
+                onPointerDown={(event) => dragControls.start(event)}
+                aria-hidden="true"
+              >
+                <div className="h-1 w-10 rounded-full bg-border-strong" />
+              </div>
               {title && (
                 <h2 className="text-lg font-bold text-foreground">{title}</h2>
               )}
