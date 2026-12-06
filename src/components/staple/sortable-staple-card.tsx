@@ -2,6 +2,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { GripVertical } from "lucide-react";
 import { StapleItemCard } from "@/components/staple/staple-item-card";
 import type { StapleItem, Category } from "@/types";
 
@@ -15,7 +16,7 @@ interface SortableStapleCardProps {
 }
 
 export function SortableStapleCard(props: SortableStapleCardProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: props.item.id,
     disabled: !props.isEditMode,
   });
@@ -26,8 +27,20 @@ export function SortableStapleCard(props: SortableStapleCardProps) {
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="h-full" {...(props.isEditMode ? { ...attributes, ...listeners } : {})}>
+    <div ref={setNodeRef} style={style} className="relative h-full">
       <StapleItemCard {...props} isDragging={isDragging} />
+      {props.isEditMode && (
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={`${props.item.name}を並べ替え`}
+          className="absolute right-0 top-0 flex h-8 w-8 touch-none items-center justify-center text-muted cursor-grab active:cursor-grabbing"
+        >
+          <GripVertical size={16} />
+        </button>
+      )}
     </div>
   );
 }
