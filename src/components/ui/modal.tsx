@@ -50,7 +50,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
                 <h2 className="text-lg font-bold text-foreground">{title}</h2>
               )}
             </div>
-            <div className="px-4 pb-8">{children}</div>
+            <div className="px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">{children}</div>
           </motion.div>
         </div>
       )}

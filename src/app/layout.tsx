@@ -55,7 +55,8 @@ const supabaseOrigin = (() => {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#ffffff",
+  themeColor: "#f6f5f4",
+  viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
 

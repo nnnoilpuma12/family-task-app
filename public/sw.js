@@ -56,7 +56,7 @@ async function resolveNotificationIcon(icon) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.add("/offline.html"))
+    caches.open(SHELL_CACHE).then((cache) => cache.add(new Request("/offline.html", { cache: "reload" })))
       .then(() => self.skipWaiting())
   );
 });
