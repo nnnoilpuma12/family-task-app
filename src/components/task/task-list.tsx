@@ -183,7 +183,7 @@ export function TaskList({
 
   return (
     <>
-      <div className="flex flex-col gap-1 px-4 pb-24">
+      <div className="flex flex-col gap-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}

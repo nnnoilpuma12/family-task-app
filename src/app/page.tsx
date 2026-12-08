@@ -231,7 +231,7 @@ export default function Home() {
   return (
     <div className="min-h-dvh bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
+      <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-surface/95 backdrop-blur border-b border-border">
         <div className="flex items-center justify-between px-4 py-3">
           {loading ? (
             <div className="h-5 w-28 rounded bg-surface-strong animate-pulse" />
@@ -339,7 +339,7 @@ export default function Home() {
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         transition={{ type: "spring", damping: 20, stiffness: 300 }}
-        className="fixed bottom-6 right-24 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-surface border border-border text-foreground shadow-md"
+        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(6rem+env(safe-area-inset-right))] z-40 flex h-12 w-12 items-center justify-center rounded-full bg-surface border border-border text-foreground shadow-md"
         aria-label="定番品"
       >
         <BookMarked size={20} />
