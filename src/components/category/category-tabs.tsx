@@ -17,6 +17,20 @@ interface CategoryTabsProps {
   loading?: boolean;
 }
 
+function positionIndicator(
+  bar: HTMLDivElement,
+  measurements: TabMeasurements,
+  index: number,
+  animate: boolean
+) {
+  const width = `${measurements.tabWidths[index] ?? 0}px`;
+  const transform = `translateX(${measurements.tabOffsets[index] ?? 0}px)`;
+  if (bar.style.width === width && bar.style.transform === transform) return;
+  bar.style.transition = animate ? "transform 0.25s ease-out, width 0.25s ease-out" : "";
+  bar.style.width = width;
+  bar.style.transform = transform;
+}
+
 export function CategoryTabs({
   categories,
   selectedId,
@@ -55,31 +69,6 @@ export function CategoryTabs({
     return { tabWidths: widths, tabOffsets: offsets };
   }, []);
 
-  // Position indicator on active tab
-  const positionIndicator = useCallback((index: number, animate: boolean) => {
-    const bar = indicatorRef.current;
-    if (!bar) return;
-
-    const measurements = measureTabs();
-    if (!measurements) return;
-
-    const width = measurements.tabWidths[index] ?? 0;
-    const offset = measurements.tabOffsets[index] ?? 0;
-
-    if (animate) {
-      bar.style.transition = "transform 0.25s ease-out, width 0.25s ease-out";
-    } else {
-      bar.style.transition = "";
-    }
-    bar.style.width = `${width}px`;
-    bar.style.transform = `translateX(${offset}px)`;
-
-    if (animate) {
-      const cleanup = () => { bar.style.transition = ""; };
-      bar.addEventListener("transitionend", cleanup, { once: true });
-    }
-  }, [indicatorRef, measureTabs]);
-
   const revealTab = useCallback((index: number, behavior: ScrollBehavior) => {
     const container = containerRef.current;
     const tab = tabButtonRefs.current[index];
@@ -103,56 +92,32 @@ export function CategoryTabs({
     }
   }, []);
 
-  // Report measurements to parent for swipe indicator sync
   useEffect(() => {
-    if (!onTabMeasure) return;
-    const measurements = measureTabs();
-    if (measurements) {
-      onTabMeasure(measurements);
-    }
-  }, [categories, onTabMeasure, measureTabs]);
-
-  // Position indicator when selection changes
-  useEffect(() => {
-    if (activeIndex === -1) return;
-    revealTab(activeIndex, "smooth");
-    const frame = requestAnimationFrame(() => {
-      const bar = indicatorRef.current;
-      // If a swipe transition is still in progress, skip repositioning
-      // to avoid competing with snapIndicator's animated transition
-      if (bar && bar.style.transition) return;
-      positionIndicator(safeIndex, false);
-      // Report updated measurements
-      if (onTabMeasure) {
-        const measurements = measureTabs();
-        if (measurements) onTabMeasure(measurements);
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [selectedId, categories, activeIndex, revealTab, loading, indicatorRef, safeIndex, positionIndicator, onTabMeasure, measureTabs]);
-
-  // Initial position (no animation) + re-measure on layout changes (e.g. font load)
-  useEffect(() => {
-    if (!indicatorRef.current?.style.transition) positionIndicator(safeIndex, false);
-
     const container = containerRef.current;
     if (!container) return;
-    const observer = new ResizeObserver(() => {
+
+    // 同じ計測値をスワイプとタブ表示で使う。移動中のアニメーションは上書きしない。
+    const sync = () => {
+      const measurements = measureTabs();
+      if (!measurements) return;
       const bar = indicatorRef.current;
-      if (bar && bar.style.transition) return;
-      positionIndicator(safeIndex, false);
-      if (onTabMeasure) {
-        const measurements = measureTabs();
-        if (measurements) onTabMeasure(measurements);
-      }
-    });
+      if (bar && !bar.style.transition) positionIndicator(bar, measurements, safeIndex, false);
+      onTabMeasure?.(measurements);
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [safeIndex, loading, indicatorRef, measureTabs, onTabMeasure, positionIndicator]);
+  }, [categories, safeIndex, loading, indicatorRef, measureTabs, onTabMeasure]);
 
-  const handleSelect = (id: string | null, index: number) => {
-    positionIndicator(index, true);
-    revealTab(index, "smooth");
+  useEffect(() => {
+    if (activeIndex !== -1) revealTab(activeIndex, "smooth");
+  }, [activeIndex, categories.length, revealTab]);
+
+  const handleSelect = (id: string, index: number) => {
+    const bar = indicatorRef.current;
+    const measurements = measureTabs();
+    if (bar && measurements) positionIndicator(bar, measurements, index, true);
     onSelect(id);
   };
 
@@ -187,6 +152,7 @@ export function CategoryTabs({
         {/* Indicator bar */}
         <div
           ref={indicatorRef}
+          onTransitionEnd={(event) => { event.currentTarget.style.transition = ""; }}
           className="absolute left-0 top-2 bottom-2 rounded-full pointer-events-none"
           style={{
             backgroundColor: getActiveBg(safeIndex),

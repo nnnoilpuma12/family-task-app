@@ -7,14 +7,10 @@ import {
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
   closestCenter,
-  useSensor,
-  useSensors,
 } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
+import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
+import { useSortableSensors } from "@/hooks/use-sortable-sensors";
 import { useLocalDay } from "@/hooks/use-local-day";
 import { formatNumber } from "@/lib/format-number";
 import { Trash2 } from "lucide-react";
@@ -22,8 +18,6 @@ import { TaskItem } from "@/components/task/task-item";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Task, Category, Profile } from "@/types";
 
-const POINTER_OPTIONS = { activationConstraint: { distance: 8 } };
-const TOUCH_OPTIONS = { activationConstraint: { delay: 250, tolerance: 5 } };
 const COMPLETED_RENDER_CHUNK = 100;
 
 interface TaskListProps {
@@ -142,11 +136,7 @@ export function TaskList({
       .filter((t): t is Task => t !== undefined);
   }, [activeTasks, dndOrderedIds]);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, POINTER_OPTIONS),
-    useSensor(TouchSensor, TOUCH_OPTIONS),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
+  const sensors = useSortableSensors();
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveId(event.active.id as string);

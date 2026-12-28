@@ -6,18 +6,14 @@ import { Plus, Search, ShoppingBag } from "lucide-react";
 import {
   DndContext,
   closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
   rectSortingStrategy,
-  sortableKeyboardCoordinates,
   arrayMove,
 } from "@dnd-kit/sortable";
+import { useSortableSensors } from "@/hooks/use-sortable-sensors";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -87,10 +83,7 @@ export function StapleItemsSheet({
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
+  const sensors = useSortableSensors();
 
   const displayItems = !isEditMode && searchQuery.trim()
     ? stapleItems.filter((si) =>

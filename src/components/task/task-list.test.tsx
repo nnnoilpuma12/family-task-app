@@ -249,6 +249,19 @@ describe("TaskList", () => {
       expect(onDeleteAllDone).toHaveBeenCalledWith(["t-1", "t-2"]);
     });
 
+    it("4桁の完了数を表示し、まだ描画していない読み込み済みの行も確認対象に含める", async () => {
+      const completed = Array.from({ length: 1234 }, (_, index) =>
+        makeTask({ id: `done-${index}`, is_done: true })
+      );
+      const { onDeleteAllDone } = renderList([makeTask(), ...completed]);
+      expect(screen.getByText("完了 (1,234)")).toBeInTheDocument();
+      expect(screen.getAllByTestId(/^task-done-/)).toHaveLength(100);
+      fireEvent.click(screen.getByText("読み込み済みの完了分を削除"));
+      expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(/1,234件.*元に戻す/);
+      fireEvent.click(screen.getByText("削除する"));
+      expect(onDeleteAllDone).toHaveBeenCalledWith(completed.map((task) => task.id));
+    });
+
     it("確認前は onDeleteAllDone を呼ばない", async () => {
       const user = userEvent.setup();
       const { onDeleteAllDone } = renderList([makeTask({ id: "t-1", is_done: true })]);

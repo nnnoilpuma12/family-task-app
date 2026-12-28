@@ -86,4 +86,40 @@ test("再提案の保存失敗から再試行し、「開く」で追加先へ�
   await expect(page.getByRole("tab", { name: "料理" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: `「${title}」の詳細を開く` })).toBeVisible();
   expect(writes).toBe(2);
+
+  await page.getByRole("button", { name: `「${title}」の詳細を開く` }).press("Enter");
+  const detail = page.getByRole("dialog", { name: "タスク詳細" });
+  const url = `https://example.com/${"a".repeat(500)}`;
+  await detail.getByLabel("URL（任意）").fill(url);
+  await expect(detail.getByRole("link", { name: "リンクを新しいタブで開く" })).toHaveAttribute("href", url);
+  expect(await detail.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test("長い家族名とメンバー6人でホームや設定が横にはみ出さない", async ({ page }) => {
+  const name = "A".repeat(50);
+  const nickname = "B".repeat(30);
+  await page.route("**/rest/v1/households?*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), name } });
+  });
+  await page.route("**/rest/v1/profiles?*", async (route) => {
+    if (!new URL(route.request().url()).searchParams.has("household_id")) return route.continue();
+    const response = await route.fetch();
+    const [member] = await response.json();
+    const members = Array.from({ length: 6 }, (_, index) => ({
+      ...member, id: index === 0 ? member.id : `member-${index}`, nickname,
+    }));
+    await route.fulfill({ response, json: members });
+  });
+
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  await login(page);
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`^${nickname}`) })).toHaveCount(6);
+  expect(await fits()).toBe(true);
+  await page.getByRole("button", { name: "設定", exact: true }).click();
+  await expect(page.getByLabel("家族の名前")).toHaveValue(name);
+  await page.getByLabel("ニックネーム").fill(nickname);
+  await expect(page.getByText(nickname, { exact: true })).toHaveCount(6);
+  expect(await fits()).toBe(true);
 });
