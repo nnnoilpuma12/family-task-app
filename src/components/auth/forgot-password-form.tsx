@@ -24,7 +24,7 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <div className="rounded border border-border bg-success/10 p-4 text-sm text-success">
+      <div className="rounded border border-border bg-success/10 p-4 text-sm text-foreground">
         メールを送信しました。メールボックスをご確認ください。
         {process.env.NODE_ENV === "development" && (
           <>

@@ -122,7 +122,7 @@ export function ProfileEditor({ profile, onUpdate }: ProfileEditorProps) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="nickname" className="text-xs text-muted">
+        <label htmlFor="nickname" className="text-sm font-medium text-foreground">
           ニックネーム
         </label>
         <input
@@ -130,11 +130,11 @@ export function ProfileEditor({ profile, onUpdate }: ProfileEditorProps) {
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
           maxLength={30}
-          className="rounded border border-border-strong bg-surface px-4 py-2.5 text-sm text-foreground outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
+          className="rounded border border-border-strong bg-surface px-4 py-2.5 text-base text-foreground outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
         />
       </div>
-      <Button size="sm" onClick={handleSave} disabled={saving || !nickname.trim()}>
-        {saving ? "保存中..." : "保存"}
+      <Button size="sm" onClick={handleSave} disabled={saving || !nickname.trim() || (nickname.trim() === profile.nickname && avatarUrl === profile.avatar_url && !pendingImage)}>
+        {saving ? "保存中..." : "プロフィールを保存"}
       </Button>
 
       <AvatarPicker

@@ -7,6 +7,7 @@ import {
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
+  KeyboardSensor,
   PointerSensor,
   TouchSensor,
   closestCenter,
@@ -16,6 +17,7 @@ import {
 import {
   SortableContext,
   verticalListSortingStrategy,
+  sortableKeyboardCoordinates,
   arrayMove,
 } from "@dnd-kit/sortable";
 import { Button } from "@/components/ui/button";
@@ -41,6 +43,7 @@ export function CategoryManager({ categories, onAdd, onUpdate, onDelete, onReord
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const sensors = useSensors(
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
   );
@@ -94,6 +97,7 @@ export function CategoryManager({ categories, onAdd, onUpdate, onDelete, onReord
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
+        onDragCancel={() => setActiveId(null)}
       >
         <SortableContext items={categories.map((c) => c.id)} strategy={verticalListSortingStrategy}>
           {categories.map((cat) => (
@@ -119,10 +123,11 @@ export function CategoryManager({ categories, onAdd, onUpdate, onDelete, onReord
       </DndContext>
 
       {isAdding ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-dashed border-border-strong p-3">
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
+            aria-label="カテゴリ名"
             placeholder="カテゴリ名"
             maxLength={50}
             className="rounded border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
@@ -136,8 +141,8 @@ export function CategoryManager({ categories, onAdd, onUpdate, onDelete, onReord
         </div>
       ) : (
         <button
-          onClick={() => { setIsAdding(true); setEditingId(null); }}
-          className="flex items-center gap-2 rounded-lg border border-dashed border-border-strong p-3 text-sm text-muted hover:border-foreground hover:text-foreground"
+          onClick={() => { setIsAdding(true); setEditingId(null); setName(""); setColor(PRESET_COLORS[0]); }}
+          className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-surface-strong p-3 text-sm text-foreground hover:bg-border-strong"
         >
           <Plus size={16} />
           カテゴリを追加
@@ -147,7 +152,7 @@ export function CategoryManager({ categories, onAdd, onUpdate, onDelete, onReord
         isOpen={!!pendingCategory && !!fallbackCategory}
         title="カテゴリを削除しますか？"
         description={pendingCategory && fallbackCategory
-          ? `「${pendingCategory.name}」のタスクと定番アイテムは「${fallbackCategory.name}」に移動します。`
+          ? `「${pendingCategory.name}」のタスクと定番品は「${fallbackCategory.name}」に移動します。`
           : undefined}
         confirmLabel="削除する"
         variant="destructive"

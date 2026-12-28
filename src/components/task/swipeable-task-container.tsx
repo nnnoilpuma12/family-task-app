@@ -41,7 +41,11 @@ export function SwipeableTaskContainer({
   return (
     <div
       ref={containerRef}
-      className="overflow-hidden min-h-[calc(100dvh-7rem)]"
+      id="task-panel"
+      role="tabpanel"
+      aria-labelledby={selectedCategoryId ? `category-${selectedCategoryId}` : undefined}
+      tabIndex={0}
+      className="overflow-hidden min-h-[calc(100dvh-7rem)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
       style={{ willChange: "transform" }}
     >
       {children}

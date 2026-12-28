@@ -83,7 +83,7 @@ export function AvatarPicker({
 
   return (
     <>
-      <BottomSheet isOpen={isOpen} onClose={onClose}>
+      <BottomSheet isOpen={isOpen} onClose={onClose} ariaLabel="アイコンを選ぶ">
         <div className="flex flex-col gap-4 pb-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-foreground">アイコンを選ぶ</h3>
@@ -92,7 +92,7 @@ export function AvatarPicker({
                 onSelectPreset(null);
                 onClose();
               }}
-              className="text-xs text-muted hover:text-foreground px-2 py-1 rounded bg-surface-strong"
+              className="min-h-10 text-sm text-muted hover:text-foreground px-2 py-1 rounded bg-surface-strong"
             >
               リセット
             </button>
@@ -120,11 +120,11 @@ export function AvatarPicker({
 
           <div className="flex items-center gap-2">
             <span className="h-px flex-1 bg-border" />
-            <span className="text-[10px] text-muted">プリセット</span>
+            <span className="text-xs text-muted">プリセット</span>
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <div className="grid grid-cols-6 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-2">
             {AVATAR_PRESETS.map((preset) => (
               <button
                 key={preset.key}
@@ -138,9 +138,11 @@ export function AvatarPicker({
                     : "hover:bg-surface-strong"
                 }`}
                 title={preset.label}
+                aria-label={preset.label}
+                aria-pressed={selectedKey === preset.key}
               >
                 <span className="text-2xl">{preset.emoji}</span>
-                <span className="text-[10px] text-muted leading-tight">{preset.label}</span>
+                <span className="text-xs text-muted leading-tight">{preset.label}</span>
               </button>
             ))}
           </div>

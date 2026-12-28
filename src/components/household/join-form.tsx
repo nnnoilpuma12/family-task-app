@@ -51,7 +51,7 @@ export function JoinHouseholdForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error && (
-        <div className="rounded border border-border bg-danger/10 p-3 text-sm text-danger">
+        <div className="rounded border border-border bg-surface p-3 text-sm text-danger">
           {error}
         </div>
       )}
@@ -66,7 +66,7 @@ export function JoinHouseholdForm() {
           onChange={(e) => setCode(e.target.value)}
           required
           maxLength={16}
-          className="rounded border border-border-strong bg-surface px-4 py-3 text-center text-2xl font-mono tracking-widest uppercase text-foreground placeholder:text-subtle outline-none transition-colors focus:border-focus focus:ring-2 focus:ring-focus/15"
+          className="rounded border border-border-strong bg-surface px-2 py-3 text-center text-lg font-mono tracking-wide sm:text-xl sm:tracking-widest uppercase text-foreground placeholder:text-subtle outline-none transition-colors focus:border-focus focus:ring-2 focus:ring-focus/15"
           placeholder="XXXXXXXXXXXXXXXX"
         />
       </div>
@@ -75,7 +75,7 @@ export function JoinHouseholdForm() {
         disabled={loading || code.length < 16}
         className="mt-2 rounded bg-primary px-4 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-dark disabled:opacity-50"
       >
-        {loading ? "参加中..." : "ハウスホールドに参加"}
+        {loading ? "参加中..." : "家族グループに参加"}
       </button>
     </form>
   );

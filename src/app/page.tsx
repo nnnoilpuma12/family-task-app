@@ -249,13 +249,13 @@ export default function Home() {
     <div className="min-h-dvh bg-background">
       {/* Header */}
       <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-surface/95 backdrop-blur border-b border-border">
-        <div className="flex items-center justify-between px-4 py-3">
+        <div className="mx-auto flex w-full items-center justify-between gap-2 px-4 py-2 md:max-w-2xl">
           {loading ? (
             <div className="h-5 w-28 rounded bg-surface-strong animate-pulse" />
           ) : (
-            <h1 className="text-lg font-bold tracking-tight text-foreground">{householdName}</h1>
+            <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-foreground" title={householdName}>{householdName}</h1>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-[65%] shrink-0 items-center gap-1">
             {loading ? (
               <>
                 <div className="h-7 w-7 rounded-full bg-surface-strong animate-pulse" />
@@ -269,10 +269,10 @@ export default function Home() {
                 members={members}
               />
             )}
-            <div className="h-5 w-px bg-border mx-1" />
+            <div className="mx-1 h-5 w-px shrink-0 bg-border" />
             <button
               onClick={() => router.push("/settings")}
-              className="p-1.5 text-muted hover:text-foreground"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-strong hover:text-foreground"
               aria-label="設定"
             >
               <Settings size={20} />
@@ -280,7 +280,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="flex items-center">
+        <div className="mx-auto flex w-full items-center md:max-w-2xl">
           <div className="flex-1 min-w-0">
             <CategoryTabs
               categories={categories}
@@ -291,17 +291,17 @@ export default function Home() {
               loading={loading}
             />
           </div>
-          <div className="shrink-0 pr-3">
+          <div className="shrink-0 pr-4">
             <button
               onClick={() => setIsSortOpen(true)}
               aria-label="並び替え"
               className={
                 sortOption !== "manual"
-                  ? "flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium bg-primary/10 text-primary"
-                  : "p-1.5 text-muted hover:text-foreground"
+                  ? "flex min-h-10 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium bg-primary-soft text-primary-dark"
+                  : "flex size-10 items-center justify-center rounded-full text-muted hover:bg-surface-strong hover:text-foreground"
               }
             >
-              <ArrowUpDown size={14} />
+              <ArrowUpDown size={18} />
               {sortOption !== "manual" && (
                 <span>{SORT_SHORT_LABELS[sortOption]}</span>
               )}
@@ -423,7 +423,7 @@ export default function Home() {
               }}
               className="flex items-center justify-between rounded px-4 py-3 text-left text-sm font-medium hover:bg-surface-strong active:bg-border-strong"
             >
-              <span className={sortOption === opt.value ? "text-primary" : "text-foreground"}>
+              <span className={sortOption === opt.value ? "text-primary-dark" : "text-foreground"}>
                 {opt.label}
               </span>
               {sortOption === opt.value && <Check size={16} className="text-primary shrink-0" />}

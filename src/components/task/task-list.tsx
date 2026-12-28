@@ -244,7 +244,7 @@ export function TaskList({
               <button
                 type="button"
                 onClick={() => setShowConfirm(true)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-danger/10 px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/15"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-surface px-3 py-2 text-sm font-medium text-danger transition-colors hover:underline"
               >
                 <Trash2 size={16} />
                 読み込み済みの完了分を削除

@@ -42,7 +42,7 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error && (
-        <div className="rounded border border-border bg-danger/10 p-3 text-sm text-danger">
+        <div className="rounded border border-border bg-surface p-3 text-sm text-danger">
           {error}
         </div>
       )}

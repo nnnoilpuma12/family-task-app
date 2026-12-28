@@ -62,6 +62,21 @@ describe("CategoryTabs", () => {
     expect(onSelect).toHaveBeenCalledWith("chores");
   });
 
+  it("矢印とHome/Endでフォーカスと選択を移動できる", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<CategoryTabs categories={categories} selectedId="shopping" onSelect={onSelect} />);
+    await user.tab();
+    expect(screen.getByRole("tab", { name: "買い物" })).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "家事" })).toHaveFocus();
+    expect(onSelect).toHaveBeenLastCalledWith("chores");
+    await user.keyboard("{End}");
+    expect(onSelect).toHaveBeenLastCalledWith("outing");
+    await user.keyboard("{Home}");
+    expect(onSelect).toHaveBeenLastCalledWith("shopping");
+  });
+
   it("選択タブが右端から見切れる場合は表示領域内へスクロールする", () => {
     const { rerender } = render(
       <CategoryTabs categories={categories} selectedId="shopping" onSelect={vi.fn()} />

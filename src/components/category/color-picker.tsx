@@ -5,6 +5,8 @@ export const PRESET_COLORS = [
   "#3b82f6", "#6366f1", "#a855f7", "#ec4899",
 ];
 
+const COLOR_NAMES = ["赤", "オレンジ", "黄", "緑", "青", "藍", "紫", "ピンク"];
+
 interface ColorPickerProps {
   value: string;
   onChange: (color: string) => void;
@@ -12,14 +14,22 @@ interface ColorPickerProps {
 
 export function ColorPicker({ value, onChange }: ColorPickerProps) {
   return (
-    <div className="flex gap-1.5">
-      {PRESET_COLORS.map((c) => (
+    <div role="group" aria-label="カテゴリの色" className="grid grid-cols-[repeat(auto-fit,minmax(2.5rem,1fr))] gap-1">
+      {PRESET_COLORS.map((c, i) => (
         <button
           key={c}
+          type="button"
+          aria-label={COLOR_NAMES[i]}
+          title={COLOR_NAMES[i]}
+          aria-pressed={value === c}
           onClick={() => onChange(c)}
-          className={`h-6 w-6 rounded-full border-2 ${value === c ? "border-foreground" : "border-transparent"}`}
-          style={{ backgroundColor: c }}
-        />
+          className="flex size-10 items-center justify-center justify-self-center rounded-lg hover:bg-surface-strong"
+        >
+          <span
+            className={`size-6 rounded-full ${value === c ? "ring-2 ring-foreground ring-offset-2" : ""}`}
+            style={{ backgroundColor: c }}
+          />
+        </button>
       ))}
     </div>
   );

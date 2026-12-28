@@ -9,7 +9,7 @@
   /* Text */
   --foreground: #111111;
   --text-muted: #615d59;
-  --text-subtle: #a39e98;
+  --text-subtle: #706b66;
 
   /* Borders */
   --border: #e6e4e1;
@@ -103,6 +103,10 @@ h1 {
   :where(button, a, summary, [role="button"]):focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: -3px;
+  }
+
+  :where(button.bg-primary, button.bg-danger, a.bg-primary):focus-visible {
+    outline-color: var(--surface);
   }
 
   :where(button:enabled, summary) {

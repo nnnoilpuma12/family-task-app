@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
         </div>
         <ForgotPasswordForm />
         <p className="mt-6 text-center text-sm text-muted">
-          <Link href="/login" className="font-medium text-primary hover:text-primary-dark">
+          <Link href="/login" className="font-medium text-primary-dark underline underline-offset-4">
             ログインに戻る
           </Link>
         </p>

@@ -46,41 +46,43 @@ export function MemberAvatars({ householdId, currentUserId, members }: MemberAva
   }, [selectedId]);
 
   return (
-    <div ref={groupRef} className="relative flex items-center gap-2">
-      {members.filter((member) => member.household_id === householdId).map((member) => {
-        const isCurrentUser = member.id === currentUserId;
-        const name = isCurrentUser ? `${member.nickname}（自分）` : member.nickname;
-        const elapsedMs = now - (timestamps.get(member.id) ?? -Infinity);
-        const showOnlineRing = !isCurrentUser && elapsedMs < MEMBER_ONLINE_WINDOW_MS;
-        const label = getActivityLabel(elapsedMs);
-        const isExpanded = selectedId === member.id;
+    <div ref={groupRef} className="relative min-w-0">
+      <div className="flex justify-start gap-1 overflow-x-auto p-1">
+        {members.filter((member) => member.household_id === householdId).map((member) => {
+          const isCurrentUser = member.id === currentUserId;
+          const name = isCurrentUser ? `${member.nickname}（自分）` : member.nickname;
+          const elapsedMs = now - (timestamps.get(member.id) ?? -Infinity);
+          const showOnlineRing = !isCurrentUser && elapsedMs < MEMBER_ONLINE_WINDOW_MS;
+          const label = getActivityLabel(elapsedMs);
+          const isExpanded = selectedId === member.id;
 
-        return (
-          <div key={member.id}>
-            <button
-              type="button"
-              aria-label={`${name}、${label}`}
-              aria-expanded={isExpanded}
-              aria-controls={isExpanded ? detailId : undefined}
-              onClick={() => setSelectedId(isExpanded ? null : member.id)}
-              className={`block rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus ${showOnlineRing ? "ring-2 ring-success ring-offset-2 ring-offset-surface" : ""}`}
-            >
-              <span aria-hidden="true" className="block">
-                <Avatar profile={member} size="sm" />
-              </span>
-            </button>
-            {isExpanded && (
-              <div
-                id={detailId}
-                className="absolute right-0 top-full z-10 mt-2 w-max max-w-52 rounded-lg border border-border bg-surface px-3 py-2 text-sm shadow-notion-deep"
+          return (
+            <div key={member.id} className="shrink-0">
+              <button
+                type="button"
+                aria-label={`${name}、${label}`}
+                aria-expanded={isExpanded}
+                aria-controls={isExpanded ? detailId : undefined}
+                onClick={() => setSelectedId(isExpanded ? null : member.id)}
+                className={`flex size-10 items-center justify-center rounded-full hover:bg-surface-strong ${showOnlineRing ? "ring-2 ring-success ring-offset-2 ring-offset-surface" : ""}`}
               >
-                <div className="break-words font-medium text-foreground">{name}</div>
-                <div className="text-muted">{label}</div>
-              </div>
-            )}
-          </div>
-        );
-      })}
+                <span aria-hidden="true" className="block">
+                  <Avatar profile={member} size="sm" />
+                </span>
+              </button>
+              {isExpanded && (
+                <div
+                  id={detailId}
+                  className="absolute right-0 top-full z-20 mt-2 w-max max-w-[min(13rem,65vw)] rounded-lg border border-border bg-surface px-3 py-2 text-sm shadow-notion-deep"
+                >
+                  <div className="[overflow-wrap:anywhere] font-medium text-foreground">{name}</div>
+                  <div className="text-muted">{label}</div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

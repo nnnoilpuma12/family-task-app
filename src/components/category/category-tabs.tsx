@@ -116,7 +116,7 @@ export function CategoryTabs({
   useEffect(() => {
     if (activeIndex === -1) return;
     revealTab(activeIndex, "smooth");
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       const bar = indicatorRef.current;
       // If a swipe transition is still in progress, skip repositioning
       // to avoid competing with snapIndicator's animated transition
@@ -128,12 +128,12 @@ export function CategoryTabs({
         if (measurements) onTabMeasure(measurements);
       }
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, categories.length, activeIndex, revealTab]);
+    return () => cancelAnimationFrame(frame);
+  }, [selectedId, categories, activeIndex, revealTab, loading, indicatorRef, safeIndex, positionIndicator, onTabMeasure, measureTabs]);
 
   // Initial position (no animation) + re-measure on layout changes (e.g. font load)
   useEffect(() => {
-    positionIndicator(safeIndex, false);
+    if (!indicatorRef.current?.style.transition) positionIndicator(safeIndex, false);
 
     const container = containerRef.current;
     if (!container) return;
@@ -148,8 +148,7 @@ export function CategoryTabs({
     });
     observer.observe(container);
     return () => observer.disconnect();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [safeIndex, loading, indicatorRef, measureTabs, onTabMeasure, positionIndicator]);
 
   const handleSelect = (id: string | null, index: number) => {
     positionIndicator(index, true);
@@ -157,10 +156,10 @@ export function CategoryTabs({
     onSelect(id);
   };
 
-  // Get background color for active tab — Notion-style soft tinted pill
+  // カテゴリの色は背景だけに使い、選択位置は下線でも示す。
   const getActiveBg = (index: number): string => {
     const cat = categories[index];
-    return cat ? `${cat.color}1a` : "#ebeae8";
+    return cat ? `${cat.color}1a` : "var(--surface-strong)";
   };
 
   if (loading && categories.length === 0) {
@@ -199,12 +198,32 @@ export function CategoryTabs({
           <button
             key={cat.id}
             ref={(el) => { tabButtonRefs.current[i] = el; }}
+            type="button"
+            id={`category-${cat.id}`}
+            aria-controls="task-panel"
+            tabIndex={i === safeIndex ? 0 : -1}
+            onKeyDown={(event) => {
+              let next = i;
+              switch (event.key) {
+                case "ArrowRight": next = (i + 1) % categories.length; break;
+                case "ArrowLeft": next = (i - 1 + categories.length) % categories.length; break;
+                case "Home": next = 0; break;
+                case "End": next = categories.length - 1; break;
+                default: return;
+              }
+              event.preventDefault();
+              tabButtonRefs.current[next]?.focus({ preventScroll: true });
+              handleSelect(categories[next].id, next);
+            }}
             onClick={() => handleSelect(cat.id, i)}
             aria-selected={selectedId === cat.id}
             role="tab"
-            className="relative z-10 flex shrink-0 snap-start items-center justify-center rounded-full px-3 py-1.5 text-sm font-medium transition-colors"
+            className="relative z-10 flex min-h-10 max-w-full shrink-0 snap-start items-center justify-center rounded-full px-3 py-1.5 text-sm font-medium text-muted hover:bg-foreground/5 aria-selected:text-foreground"
           >
-            <span style={{ color: selectedId === cat.id ? cat.color : "var(--text-muted)" }}>
+            <span
+              className={selectedId === cat.id ? "truncate underline decoration-2 underline-offset-4" : "truncate"}
+              title={cat.name}
+            >
               {cat.name}
             </span>
           </button>
