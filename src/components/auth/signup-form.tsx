@@ -64,18 +64,18 @@ export function SignupForm() {
         <div className="flex flex-col gap-2">
           <p className="text-base font-semibold text-foreground">確認メールを送信しました</p>
           <p className="text-sm text-muted">
-            <span className="font-medium text-foreground">{email}</span> に確認メールを送りました。
+            <span className="font-medium text-foreground [overflow-wrap:anywhere]">{email}</span> に確認メールを送りました。
           </p>
           <p className="text-sm text-muted">
             メール内のリンクをクリックすると登録が完了します。
           </p>
         </div>
-        <div className="w-full rounded border border-border bg-warning/10 p-3 text-left text-sm text-warning">
+        <div className="w-full rounded border border-border bg-warning/10 p-3 text-left text-sm text-foreground">
           メールが届かない場合は、迷惑メールフォルダもご確認ください。
         </div>
         <Link
           href="/login"
-          className="text-sm font-medium text-primary hover:text-primary-dark"
+          className="text-sm font-medium text-primary-dark underline underline-offset-4"
         >
           ログイン画面へ戻る
         </Link>
@@ -86,7 +86,7 @@ export function SignupForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error && (
-        <div className="rounded border border-border bg-danger/10 p-3 text-sm text-danger">
+        <div className="rounded border border-border bg-surface p-3 text-sm text-danger">
           {error}
         </div>
       )}

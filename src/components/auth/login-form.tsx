@@ -36,7 +36,7 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error && (
-        <div className="rounded border border-border bg-danger/10 p-3 text-sm text-danger">
+        <div className="rounded border border-border bg-surface p-3 text-sm text-danger">
           {error}
         </div>
       )}
@@ -72,7 +72,7 @@ export function LoginForm() {
           placeholder="8文字以上"
         />
         <div className="flex justify-end">
-          <Link href="/forgot-password" className="text-xs text-primary hover:text-primary-dark">
+          <Link href="/forgot-password" className="text-xs text-primary-dark underline underline-offset-4">
             パスワードをお忘れですか？
           </Link>
         </div>

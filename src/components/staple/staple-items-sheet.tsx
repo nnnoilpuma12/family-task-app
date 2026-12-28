@@ -6,9 +6,6 @@ import { Plus, Search, ShoppingBag } from "lucide-react";
 import {
   DndContext,
   closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
 import {
@@ -16,7 +13,9 @@ import {
   rectSortingStrategy,
   arrayMove,
 } from "@dnd-kit/sortable";
+import { useSortableSensors } from "@/hooks/use-sortable-sensors";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { StapleItemFormSheet } from "@/components/staple/staple-item-form-sheet";
 import { SortableStapleCard } from "@/components/staple/sortable-staple-card";
@@ -56,9 +55,7 @@ interface StapleItemsSheetProps {
 
 function buildTaskTitle(item: StapleItem): string {
   if (item.default_quantity === null) return item.name;
-  const q = Number.isInteger(item.default_quantity)
-    ? String(item.default_quantity)
-    : String(item.default_quantity);
+  const q = String(item.default_quantity);
   const unit = item.default_unit ?? "";
   return `${item.name} ${q}${unit}`.trim();
 }
@@ -86,13 +83,11 @@ export function StapleItemsSheet({
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
-  );
+  const sensors = useSortableSensors();
 
-  const displayItems = searchQuery.trim()
+  const displayItems = !isEditMode && searchQuery.trim()
     ? stapleItems.filter((si) =>
-        si.name.toLowerCase().includes(searchQuery.toLowerCase())
+        si.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
       )
     : stapleItems;
 
@@ -105,18 +100,21 @@ export function StapleItemsSheet({
 
   const handleAddToTask = useCallback(
     async (item: StapleItem) => {
-      const title = buildTaskTitle(item);
-      const result = await onAddToTask({
-        title,
-        category_id: item.category_id,
-        memo: item.note,
-      });
-      if (result && "error" in result && result.error) return;
+      try {
+        const result = await onAddToTask({
+          title: buildTaskTitle(item),
+          category_id: item.category_id,
+          memo: item.note,
+        });
+        if (result?.error) return false;
+      } catch {
+        toast.error("タスクを追加できませんでした");
+        return false;
+      }
       onRecordUsage(item.id);
-      const cat = categories.find((c) => c.id === item.category_id);
-      toast.success(`「${item.name}」を${cat?.name ?? "リスト"}に追加しました`);
+      return true;
     },
-    [onAddToTask, onRecordUsage, categories]
+    [onAddToTask, onRecordUsage]
   );
 
   const handleLongPress = useCallback((item: StapleItem) => {
@@ -126,22 +124,9 @@ export function StapleItemsSheet({
   }, [isEditMode]);
 
   const handleQuickAddConfirm = useCallback(
-    async (item: StapleItem, overrideQuantity: number | null, overrideNote: string | null) => {
-      const quantity = overrideQuantity ?? item.default_quantity;
-      const note = overrideNote ?? item.note;
-      let title = item.name;
-      if (quantity !== null) {
-        const q = Number.isInteger(quantity) ? String(quantity) : String(quantity);
-        const unit = item.default_unit ?? "";
-        title = `${item.name} ${q}${unit}`.trim();
-      }
-      const result = await onAddToTask({ title, category_id: item.category_id, memo: note });
-      if (result && "error" in result && result.error) return;
-      onRecordUsage(item.id);
-      const cat = categories.find((c) => c.id === item.category_id);
-      toast.success(`「${item.name}」を${cat?.name ?? "リスト"}に追加しました`);
-    },
-    [onAddToTask, onRecordUsage, categories]
+    (item: StapleItem, quantity: number | null, note: string | null) =>
+      handleAddToTask({ ...item, default_quantity: quantity, note }),
+    [handleAddToTask]
   );
 
   const handleEditItem = useCallback((item: StapleItem) => {
@@ -197,7 +182,7 @@ export function StapleItemsSheet({
 
   return (
     <>
-      <BottomSheet isOpen={isOpen} onClose={handleClose}>
+      <BottomSheet isOpen={isOpen} onClose={handleClose} ariaLabel="定番品">
         {/* カスタムヘッダー */}
         <div className="mb-3">
           <div className="flex items-center justify-between">
@@ -205,26 +190,27 @@ export function StapleItemsSheet({
               <ShoppingBag size={18} className="text-primary" />
               <h2 className="text-lg font-bold text-foreground">定番品</h2>
             </div>
-            <button
+            {stapleItems.length > 0 && <button
               onClick={handleToggleEditMode}
-              className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
+              className={`min-h-10 rounded-full px-3 py-1 text-sm font-medium transition-colors ${
                 isEditMode
                   ? "bg-primary text-white"
                   : "text-muted hover:text-foreground"
               }`}
             >
               {isEditMode ? "完了" : "編集"}
-            </button>
+            </button>}
           </div>
         </div>
 
         {/* 検索 */}
-        {!isEditMode && (
-          <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2">
+        {!isEditMode && stapleItems.length > 0 && (
+          <div className="mb-3 flex focus-within:ring-2 focus-within:ring-focus items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2">
             <Search size={16} className="text-muted shrink-0" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="定番品を検索"
               placeholder="定番品を検索"
               className="flex-1 bg-transparent text-sm text-foreground placeholder:text-subtle outline-none"
             />
@@ -233,7 +219,7 @@ export function StapleItemsSheet({
 
         {/* アイテムグリッド */}
         {loading ? (
-          <div className="grid grid-cols-3 gap-3 pb-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-3 pb-4">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="h-24 rounded-xl bg-surface-strong animate-pulse" />
             ))}
@@ -247,23 +233,23 @@ export function StapleItemsSheet({
             >
               <span className="text-4xl">🛒</span>
               <p className="text-sm font-medium text-foreground">
-                {searchQuery ? "見つかりませんでした" : "定番品がまだありません"}
+                {searchQuery.trim() ? "見つかりませんでした" : "定番品がまだありません"}
               </p>
-              {!searchQuery && (
+              {!searchQuery.trim() && (
                 <p className="text-xs text-muted">
                   よく買うものを登録して、<br />ワンタップでリストに追加しましょう
                 </p>
               )}
-              {!searchQuery && (
-                <button
+              {!searchQuery.trim() && (
+                <Button
                   onClick={() => {
                     setEditingItem(null);
                     setIsFormOpen(true);
                   }}
-                  className="mt-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white"
+                  className="mt-2"
                 >
                   最初の定番品を追加
-                </button>
+                </Button>
               )}
             </motion.div>
           </AnimatePresence>
@@ -277,7 +263,7 @@ export function StapleItemsSheet({
               items={sortedItems.map((si) => si.id)}
               strategy={rectSortingStrategy}
             >
-              <div className="grid grid-cols-3 gap-3 pb-4">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-3 pb-4">
                 {sortedItems.map((item) => (
                   <SortableStapleCard
                     key={item.id}
@@ -295,7 +281,7 @@ export function StapleItemsSheet({
         )}
 
         {/* 追加ボタン */}
-        {!loading && (
+        {!loading && stapleItems.length > 0 && (
           <button
             onClick={() => {
               setEditingItem(null);
@@ -326,6 +312,7 @@ export function StapleItemsSheet({
       <StapleQuickAddSheet
         isOpen={isQuickAddOpen}
         item={quickAddItem}
+        categories={categories}
         onClose={() => {
           setIsQuickAddOpen(false);
           setQuickAddItem(null);

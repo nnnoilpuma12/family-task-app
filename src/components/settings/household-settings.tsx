@@ -52,7 +52,7 @@ export function HouseholdSettings({
       setDraftName(null);
       setBaseUpdatedAt(household.updated_at);
     } else if (error) {
-      toast.error("ハウスホールド名の保存に失敗しました");
+      toast.error("家族の名前の保存に失敗しました");
     } else if (data) {
       onUpdate(data);
       setDraftName(null);
@@ -72,7 +72,12 @@ export function HouseholdSettings({
 
   const copyCode = async () => {
     if (!inviteCode) return;
-    await navigator.clipboard.writeText(inviteCode);
+    try {
+      await navigator.clipboard.writeText(inviteCode);
+    } catch {
+      toast.error("招待コードをコピーできませんでした");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -82,7 +87,7 @@ export function HouseholdSettings({
       <h3 className="text-sm font-semibold text-foreground">家族グループ</h3>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="household-name" className="text-xs text-muted">
+        <label htmlFor="household-name" className="text-sm font-medium text-foreground">
           家族の名前
         </label>
         <div className="flex gap-2">
@@ -94,50 +99,50 @@ export function HouseholdSettings({
               setDraftName(e.target.value);
             }}
             maxLength={50}
-            className="flex-1 rounded border border-border-strong bg-surface px-4 py-2.5 text-sm text-foreground outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
+            className="min-w-0 flex-1 rounded border border-border-strong bg-surface px-4 py-2.5 text-base text-foreground outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
           />
-          <Button size="sm" onClick={handleSave} disabled={saving || !name.trim()}>
-            {saving ? "..." : "保存"}
+          <Button size="sm" onClick={handleSave} disabled={saving || !name.trim() || name.trim() === household.name}>
+            {saving ? "保存中..." : "保存"}
           </Button>
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs text-muted">招待コード</label>
-        <div className="flex items-center gap-2">
-          <div className="flex-1 rounded border border-border bg-background px-4 py-2.5 font-mono text-lg tracking-widest text-center text-foreground">
+        <h4 className="text-sm font-medium text-foreground">招待コード</h4>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-[1_1_14rem] break-all rounded bg-background px-2 py-2.5 font-mono text-base tracking-wider text-center text-foreground select-all">
             {inviteCode || "---"}
           </div>
           <button
             onClick={copyCode}
-            className="rounded bg-surface-strong p-2.5 text-muted hover:bg-border-strong"
-            title="コピー"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded bg-surface-strong px-3 text-sm text-muted hover:bg-border-strong"
+            aria-label="招待コードをコピー"
           >
-            <Copy size={18} />
+            <Copy size={16} />コピー
           </button>
           <button
             onClick={regenerateCode}
-            className="rounded bg-surface-strong p-2.5 text-muted hover:bg-border-strong"
-            title="再発行"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded bg-surface-strong px-3 text-sm text-muted hover:bg-border-strong"
+            aria-label="招待コードを再発行"
           >
-            <RefreshCw size={18} />
+            <RefreshCw size={16} />再発行
           </button>
         </div>
         {copied && (
-          <p className="text-xs text-success">コピーしました</p>
+          <p role="status" className="text-sm text-foreground">コピーしました</p>
         )}
-        <p className="text-xs text-subtle">
+        <p className="text-xs text-muted">
           招待コードは24時間有効です
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs text-muted">メンバー</label>
+        <h4 className="text-sm font-medium text-foreground">メンバー</h4>
         <div className="flex flex-col gap-2">
           {members.map((member) => (
             <div key={member.id} className="flex items-center gap-3 py-2">
               <Avatar profile={member} size="md" />
-              <span className="flex-1 text-sm text-foreground">{member.nickname}</span>
+              <span className="min-w-0 flex-1 text-sm text-foreground [overflow-wrap:anywhere]">{member.nickname}</span>
               {member.id === currentUserId && (
                 <span className="text-xs text-muted bg-surface-strong px-2 py-1 rounded">
                   あなた
@@ -147,7 +152,7 @@ export function HouseholdSettings({
           ))}
         </div>
         {members.length === 0 && (
-          <p className="text-sm text-subtle">メンバーがいません</p>
+          <p className="text-sm text-muted">メンバーがいません</p>
         )}
       </div>
     </div>

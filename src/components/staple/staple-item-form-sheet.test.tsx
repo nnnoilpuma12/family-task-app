@@ -16,7 +16,7 @@ describe("StapleItemFormSheet", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     const onSubmit = vi.fn().mockResolvedValueOnce({ error: new Error("offline") }).mockResolvedValueOnce({ error: null });
-    render(<StapleItemFormSheet isOpen onClose={onClose} categories={[]} onSubmit={onSubmit} />);
+    render(<StapleItemFormSheet isOpen onClose={onClose} categories={[{ id: "cat", household_id: "household", name: "買い物", sort_order: 0, color: "#6366f1", icon: null, created_at: "", updated_at: "" }]} defaultCategoryId="cat" onSubmit={onSubmit} />);
     await user.type(screen.getByPlaceholderText("定番品の名前"), "牛乳");
     await user.click(screen.getByRole("button", { name: "追加" }));
     await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());

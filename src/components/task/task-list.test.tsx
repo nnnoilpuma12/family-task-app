@@ -34,6 +34,7 @@ vi.mock("@dnd-kit/core", () => ({
     return <div>{children}</div>;
   },
   DragOverlay: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  KeyboardSensor: class KeyboardSensor {},
   PointerSensor: class PointerSensor {},
   TouchSensor: class TouchSensor {},
   closestCenter: vi.fn(),
@@ -46,6 +47,7 @@ vi.mock("@dnd-kit/sortable", async (importOriginal) => {
   return {
     // arrayMove は handleDragEnd の実ロジックなので本物を使う
     arrayMove: actual.arrayMove,
+    sortableKeyboardCoordinates: vi.fn(),
     verticalListSortingStrategy: actual.verticalListSortingStrategy,
     SortableContext: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   };
@@ -146,7 +148,7 @@ describe("TaskList", () => {
       renderList([]);
 
       expect(screen.getByText("タスクがありません")).toBeInTheDocument();
-      expect(screen.queryByText("すべて削除")).not.toBeInTheDocument();
+      expect(screen.queryByText("読み込み済みの完了分を削除")).not.toBeInTheDocument();
     });
 
     it("表示中の完了が0件でも履歴の追加読み込み導線を出す", () => {
@@ -174,7 +176,7 @@ describe("TaskList", () => {
       renderList([makeTask({ id: "t-1" })]);
 
       expect(screen.queryByText(/^完了 \(/)).not.toBeInTheDocument();
-      expect(screen.queryByText("すべて削除")).not.toBeInTheDocument();
+      expect(screen.queryByText("読み込み済みの完了分を削除")).not.toBeInTheDocument();
     });
   });
 
@@ -236,7 +238,7 @@ describe("TaskList", () => {
         makeTask({ id: "t-2", is_done: true }),
       ]);
 
-      await user.click(screen.getByRole("button", { name: /すべて削除/ }));
+      await user.click(screen.getByRole("button", { name: /読み込み済みの完了分を削除/ }));
 
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
       expect(screen.getByText(/2件の完了済みタスクを削除します/)).toBeInTheDocument();
@@ -244,13 +246,27 @@ describe("TaskList", () => {
       await user.click(screen.getByRole("button", { name: "削除する" }));
 
       expect(onDeleteAllDone).toHaveBeenCalledTimes(1);
+      expect(onDeleteAllDone).toHaveBeenCalledWith(["t-1", "t-2"]);
+    });
+
+    it("4桁の完了数を表示し、まだ描画していない読み込み済みの行も確認対象に含める", async () => {
+      const completed = Array.from({ length: 1234 }, (_, index) =>
+        makeTask({ id: `done-${index}`, is_done: true })
+      );
+      const { onDeleteAllDone } = renderList([makeTask(), ...completed]);
+      expect(screen.getByText("完了 (1,234)")).toBeInTheDocument();
+      expect(screen.getAllByTestId(/^task-done-/)).toHaveLength(100);
+      fireEvent.click(screen.getByText("読み込み済みの完了分を削除"));
+      expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(/1,234件.*元に戻す/);
+      fireEvent.click(screen.getByText("削除する"));
+      expect(onDeleteAllDone).toHaveBeenCalledWith(completed.map((task) => task.id));
     });
 
     it("確認前は onDeleteAllDone を呼ばない", async () => {
       const user = userEvent.setup();
       const { onDeleteAllDone } = renderList([makeTask({ id: "t-1", is_done: true })]);
 
-      await user.click(screen.getByRole("button", { name: /すべて削除/ }));
+      await user.click(screen.getByRole("button", { name: /読み込み済みの完了分を削除/ }));
 
       expect(onDeleteAllDone).not.toHaveBeenCalled();
     });

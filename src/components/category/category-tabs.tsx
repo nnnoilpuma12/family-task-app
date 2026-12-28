@@ -17,6 +17,20 @@ interface CategoryTabsProps {
   loading?: boolean;
 }
 
+function positionIndicator(
+  bar: HTMLDivElement,
+  measurements: TabMeasurements,
+  index: number,
+  animate: boolean
+) {
+  const width = `${measurements.tabWidths[index] ?? 0}px`;
+  const transform = `translateX(${measurements.tabOffsets[index] ?? 0}px)`;
+  if (bar.style.width === width && bar.style.transform === transform) return;
+  bar.style.transition = animate ? "transform 0.25s ease-out, width 0.25s ease-out" : "";
+  bar.style.width = width;
+  bar.style.transform = transform;
+}
+
 export function CategoryTabs({
   categories,
   selectedId,
@@ -55,31 +69,6 @@ export function CategoryTabs({
     return { tabWidths: widths, tabOffsets: offsets };
   }, []);
 
-  // Position indicator on active tab
-  const positionIndicator = useCallback((index: number, animate: boolean) => {
-    const bar = indicatorRef.current;
-    if (!bar) return;
-
-    const measurements = measureTabs();
-    if (!measurements) return;
-
-    const width = measurements.tabWidths[index] ?? 0;
-    const offset = measurements.tabOffsets[index] ?? 0;
-
-    if (animate) {
-      bar.style.transition = "transform 0.25s ease-out, width 0.25s ease-out";
-    } else {
-      bar.style.transition = "";
-    }
-    bar.style.width = `${width}px`;
-    bar.style.transform = `translateX(${offset}px)`;
-
-    if (animate) {
-      const cleanup = () => { bar.style.transition = ""; };
-      bar.addEventListener("transitionend", cleanup, { once: true });
-    }
-  }, [indicatorRef, measureTabs]);
-
   const revealTab = useCallback((index: number, behavior: ScrollBehavior) => {
     const container = containerRef.current;
     const tab = tabButtonRefs.current[index];
@@ -103,64 +92,39 @@ export function CategoryTabs({
     }
   }, []);
 
-  // Report measurements to parent for swipe indicator sync
   useEffect(() => {
-    if (!onTabMeasure) return;
-    const measurements = measureTabs();
-    if (measurements) {
-      onTabMeasure(measurements);
-    }
-  }, [categories, onTabMeasure, measureTabs]);
-
-  // Position indicator when selection changes
-  useEffect(() => {
-    if (activeIndex === -1) return;
-    revealTab(activeIndex, "smooth");
-    requestAnimationFrame(() => {
-      const bar = indicatorRef.current;
-      // If a swipe transition is still in progress, skip repositioning
-      // to avoid competing with snapIndicator's animated transition
-      if (bar && bar.style.transition) return;
-      positionIndicator(safeIndex, false);
-      // Report updated measurements
-      if (onTabMeasure) {
-        const measurements = measureTabs();
-        if (measurements) onTabMeasure(measurements);
-      }
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, categories.length, activeIndex, revealTab]);
-
-  // Initial position (no animation) + re-measure on layout changes (e.g. font load)
-  useEffect(() => {
-    positionIndicator(safeIndex, false);
-
     const container = containerRef.current;
     if (!container) return;
-    const observer = new ResizeObserver(() => {
+
+    // 同じ計測値をスワイプとタブ表示で使う。移動中のアニメーションは上書きしない。
+    const sync = () => {
+      const measurements = measureTabs();
+      if (!measurements) return;
       const bar = indicatorRef.current;
-      if (bar && bar.style.transition) return;
-      positionIndicator(safeIndex, false);
-      if (onTabMeasure) {
-        const measurements = measureTabs();
-        if (measurements) onTabMeasure(measurements);
-      }
-    });
+      if (bar && !bar.style.transition) positionIndicator(bar, measurements, safeIndex, false);
+      onTabMeasure?.(measurements);
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
     observer.observe(container);
     return () => observer.disconnect();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [categories, safeIndex, loading, indicatorRef, measureTabs, onTabMeasure]);
 
-  const handleSelect = (id: string | null, index: number) => {
-    positionIndicator(index, true);
-    revealTab(index, "smooth");
+  useEffect(() => {
+    if (activeIndex !== -1) revealTab(activeIndex, "smooth");
+  }, [activeIndex, categories.length, revealTab]);
+
+  const handleSelect = (id: string, index: number) => {
+    const bar = indicatorRef.current;
+    const measurements = measureTabs();
+    if (bar && measurements) positionIndicator(bar, measurements, index, true);
     onSelect(id);
   };
 
-  // Get background color for active tab — Notion-style soft tinted pill
+  // カテゴリの色は背景だけに使い、選択位置は下線でも示す。
   const getActiveBg = (index: number): string => {
     const cat = categories[index];
-    return cat ? `${cat.color}1a` : "#ebeae8";
+    return cat ? `${cat.color}1a` : "var(--surface-strong)";
   };
 
   if (loading && categories.length === 0) {
@@ -188,6 +152,7 @@ export function CategoryTabs({
         {/* Indicator bar */}
         <div
           ref={indicatorRef}
+          onTransitionEnd={(event) => { event.currentTarget.style.transition = ""; }}
           className="absolute left-0 top-2 bottom-2 rounded-full pointer-events-none"
           style={{
             backgroundColor: getActiveBg(safeIndex),
@@ -199,12 +164,32 @@ export function CategoryTabs({
           <button
             key={cat.id}
             ref={(el) => { tabButtonRefs.current[i] = el; }}
+            type="button"
+            id={`category-${cat.id}`}
+            aria-controls="task-panel"
+            tabIndex={i === safeIndex ? 0 : -1}
+            onKeyDown={(event) => {
+              let next = i;
+              switch (event.key) {
+                case "ArrowRight": next = (i + 1) % categories.length; break;
+                case "ArrowLeft": next = (i - 1 + categories.length) % categories.length; break;
+                case "Home": next = 0; break;
+                case "End": next = categories.length - 1; break;
+                default: return;
+              }
+              event.preventDefault();
+              tabButtonRefs.current[next]?.focus({ preventScroll: true });
+              handleSelect(categories[next].id, next);
+            }}
             onClick={() => handleSelect(cat.id, i)}
             aria-selected={selectedId === cat.id}
             role="tab"
-            className="relative z-10 flex shrink-0 snap-start items-center justify-center rounded-full px-3 py-1.5 text-sm font-medium transition-colors"
+            className="relative z-10 flex min-h-10 max-w-full shrink-0 snap-start items-center justify-center rounded-full px-3 py-1.5 text-sm font-medium text-muted hover:bg-foreground/5 aria-selected:text-foreground"
           >
-            <span style={{ color: selectedId === cat.id ? cat.color : "var(--text-muted)" }}>
+            <span
+              className={selectedId === cat.id ? "truncate underline decoration-2 underline-offset-4" : "truncate"}
+              title={cat.name}
+            >
               {cat.name}
             </span>
           </button>

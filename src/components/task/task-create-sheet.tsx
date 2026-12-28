@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { runBackgroundTask } from "@/lib/background-task";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CategoryPicker } from "@/components/task/category-picker";
 import { QuickDatePicker } from "@/components/task/quick-date-picker";
@@ -33,14 +34,11 @@ export function TaskCreateSheet({
   onSubmit,
 }: TaskCreateSheetProps) {
   const [title, setTitle] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(selectedCategoryId);
+  const [overrideId, setOverrideId] = useState<string | null>(null);
+  const categoryId = overrideId ?? selectedCategoryId;
+  const hasCategory = categories.some((cat) => cat.id === categoryId);
   const [suggestionDismissed, setSuggestionDismissed] = useState(false);
 
-  const [previousCategoryId, setPreviousCategoryId] = useState(selectedCategoryId);
-  if (selectedCategoryId !== previousCategoryId) {
-    setPreviousCategoryId(selectedCategoryId);
-    setCategoryId(selectedCategoryId);
-  }
   const [dueDate, setDueDate] = useState<string>("");
   const [memo, setMemo] = useState("");
 
@@ -62,11 +60,12 @@ export function TaskCreateSheet({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || !hasCategory) return;
     const draft = {
       title: title.trim(), category_id: categoryId,
       due_date: dueDate || null, memo: memo || null,
     };
+    setOverrideId(null);
     setTitle("");
     setDueDate("");
     setMemo("");
@@ -74,7 +73,7 @@ export function TaskCreateSheet({
     onClose();
     void runBackgroundTask(() => onSubmit(draft), () => {
       setTitle(draft.title);
-      setCategoryId(draft.category_id);
+      setOverrideId(draft.category_id);
       setDueDate(draft.due_date ?? "");
       setMemo(draft.memo ?? "");
       onReopen();
@@ -85,7 +84,9 @@ export function TaskCreateSheet({
     <BottomSheet isOpen={isOpen} onClose={onClose} title="タスクを追加">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div>
-          <input
+          <Input
+            id="create-task-title"
+            label="タスク名"
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
@@ -93,7 +94,6 @@ export function TaskCreateSheet({
             }}
             placeholder="タスク名を入力"
             maxLength={255}
-            className="w-full rounded border border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-subtle outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
             autoFocus
             autoComplete="off"
           />
@@ -104,7 +104,7 @@ export function TaskCreateSheet({
                 <button
                   key={s}
                   type="button"
-                  className="rounded-full border border-border bg-primary-soft px-3 py-1.5 text-sm text-primary active:bg-primary-soft/70"
+                  className="min-h-10 max-w-full [overflow-wrap:anywhere] rounded-full bg-primary-soft px-3 py-1.5 text-sm text-primary-dark active:bg-primary-soft/70"
                   onClick={() => handleSelectSuggestion(s)}
                 >
                   {s}
@@ -117,23 +117,29 @@ export function TaskCreateSheet({
         <CategoryPicker
           categories={categories}
           selectedId={categoryId}
-          onChange={setCategoryId}
+          label="追加先のカテゴリ"
+          onChange={setOverrideId}
         />
+
+        {!hasCategory && <p role="status" className="text-sm text-muted">追加先のカテゴリを選んでください。</p>}
 
         <QuickDatePicker value={dueDate} onChange={setDueDate} />
 
-        {/* Memo */}
-        <textarea
-          value={memo}
-          onChange={(e) => setMemo(e.target.value)}
-          placeholder="メモ（任意）"
-          maxLength={5000}
-          rows={2}
-          className="rounded border border-border-strong bg-surface px-4 py-3 text-sm text-foreground placeholder:text-subtle outline-none resize-none focus:border-focus focus:ring-2 focus:ring-focus/15"
-        />
+        <div>
+          <label htmlFor="create-task-memo" className="field-label">メモ（任意）</label>
+          <textarea
+            id="create-task-memo"
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            placeholder="メモ（任意）"
+            maxLength={5000}
+            rows={2}
+            className="w-full rounded border border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-subtle outline-none resize-none focus:border-focus focus:ring-2 focus:ring-focus/15"
+          />
+        </div>
 
-        <Button type="submit" disabled={!title.trim()}>
-          追加
+        <Button type="submit" disabled={!title.trim() || !hasCategory}>
+          タスクを追加
         </Button>
       </form>
     </BottomSheet>

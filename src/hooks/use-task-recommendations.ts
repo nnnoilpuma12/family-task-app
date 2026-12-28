@@ -43,16 +43,10 @@ export function useTaskRecommendations(householdId: string | null, profileId?: s
     async (normalizedTitle: string, medianDays: number) => {
       if (!householdId) return;
 
-      // 楽観的にキャッシュから除去
-      queryClient.setQueryData<TaskRecommendation[]>(
-        queryKeys.recommendations(householdId),
-        (old) => (old ?? []).filter((r) => r.normalized_title !== normalizedTitle)
-      );
-
       const dismissedUntil = new Date();
       dismissedUntil.setDate(dismissedUntil.getDate() + medianDays);
 
-      await supabase.from("dismissed_recommendations").upsert(
+      const { error } = await supabase.from("dismissed_recommendations").upsert(
         {
           household_id: householdId,
           normalized_title: normalizedTitle,
@@ -60,6 +54,12 @@ export function useTaskRecommendations(householdId: string | null, profileId?: s
           ...(profileId ? { dismissed_by: profileId } : {}),
         },
         { onConflict: "household_id,normalized_title" }
+      );
+      if (error) throw error;
+      // 保存に失敗した場合は同じ提案から再試行できるようにする。
+      queryClient.setQueryData<TaskRecommendation[]>(
+        queryKeys.recommendations(householdId),
+        (old) => (old ?? []).filter((r) => r.normalized_title !== normalizedTitle)
       );
     },
     [householdId, profileId, supabase, queryClient]

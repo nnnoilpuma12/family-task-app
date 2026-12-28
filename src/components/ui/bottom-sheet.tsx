@@ -8,11 +8,12 @@ interface BottomSheetProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  ariaLabel?: string;
   children: React.ReactNode;
   elevated?: boolean;
 }
 
-export function BottomSheet({ isOpen, onClose, title, children, elevated = false }: BottomSheetProps) {
+export function BottomSheet({ isOpen, onClose, title, ariaLabel, children, elevated = false }: BottomSheetProps) {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isTablet, setIsTablet] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -72,7 +73,7 @@ export function BottomSheet({ isOpen, onClose, title, children, elevated = false
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={title ?? "ダイアログ"}
+            aria-label={ariaLabel ?? title ?? "ダイアログ"}
             tabIndex={-1}
             className="relative w-full max-w-lg bg-surface rounded-t-xl md:rounded-xl border border-border overflow-y-auto"
             style={{
@@ -105,7 +106,7 @@ export function BottomSheet({ isOpen, onClose, title, children, elevated = false
                 <div className="h-1 w-10 rounded-full bg-border-strong" />
               </div>
               {title && (
-                <h2 className="text-lg font-bold text-foreground">{title}</h2>
+                <h2 className="text-lg font-bold text-foreground [overflow-wrap:anywhere]">{title}</h2>
               )}
             </div>
             <div className="px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">{children}</div>

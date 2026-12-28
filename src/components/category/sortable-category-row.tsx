@@ -39,6 +39,7 @@ export function SortableCategoryRow({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -51,10 +52,11 @@ export function SortableCategoryRow({
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="flex items-center gap-2">
+    <div ref={setNodeRef} style={style} className="flex min-w-0 items-center gap-1">
       {isEditing ? (
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <input
+            aria-label="カテゴリ名"
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
             maxLength={50}
@@ -72,8 +74,10 @@ export function SortableCategoryRow({
           <button
             {...attributes}
             {...listeners}
-            className="touch-none cursor-grab p-1 text-subtle hover:text-muted active:cursor-grabbing shrink-0"
-            tabIndex={-1}
+            ref={setActivatorNodeRef}
+            type="button"
+            aria-label={`${cat.name}を並べ替え`}
+            className="flex size-10 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-muted hover:bg-surface-strong active:cursor-grabbing"
           >
             <GripVertical size={16} />
           </button>
@@ -81,8 +85,13 @@ export function SortableCategoryRow({
             className="h-4 w-4 rounded-full shrink-0"
             style={{ backgroundColor: cat.color }}
           />
-          <span className="flex-1 text-sm text-foreground">{cat.name}</span>
-          <button onClick={() => onStartEdit(cat)} className="p-1 text-subtle hover:text-foreground">
+          <span className="min-w-0 flex-1 text-sm text-foreground [overflow-wrap:anywhere]">{cat.name}</span>
+          <button
+            type="button"
+            aria-label={`${cat.name}を編集`}
+            onClick={() => onStartEdit(cat)}
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-strong"
+          >
             <Pencil size={16} />
           </button>
           <button
@@ -91,7 +100,7 @@ export function SortableCategoryRow({
             disabled={!canDelete}
             aria-label={`${cat.name}を削除`}
             title={canDelete ? `${cat.name}を削除` : "最後のカテゴリは削除できません"}
-            className="p-1 text-subtle hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-strong hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Trash2 size={16} />
           </button>
@@ -106,7 +115,7 @@ export function CategoryRowOverlay({ cat }: { cat: Category }) {
     <div className="flex items-center gap-2 rounded-lg bg-surface px-2 py-1 shadow-md opacity-90 border border-border">
       <GripVertical size={16} className="text-subtle shrink-0" />
       <div className="h-4 w-4 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-      <span className="flex-1 text-sm text-foreground">{cat.name}</span>
+      <span className="min-w-0 flex-1 text-sm text-foreground [overflow-wrap:anywhere]">{cat.name}</span>
     </div>
   );
 }

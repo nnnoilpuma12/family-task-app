@@ -28,7 +28,7 @@ export default function Error({
           >
             再試行
           </button>
-          <Link href="/" className="text-sm text-primary underline">
+          <Link href="/" className="text-sm text-primary-dark underline">
             ホームに戻る
           </Link>
         </div>

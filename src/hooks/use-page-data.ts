@@ -132,7 +132,7 @@ export function usePageData(options: UsePageDataOptions = {}): PageData {
     ]);
     if (generation !== requestGeneration.current) return;
 
-    if (householdResult.error) toast.error("ハウスホールドの取得に失敗しました");
+    if (householdResult.error) toast.error("家族グループの取得に失敗しました");
     if (membersResult.error) toast.error("メンバーの取得に失敗しました");
     if (householdResult.data) updateHousehold(householdResult.data);
     if (membersResult.data) setMembers(membersResult.data);

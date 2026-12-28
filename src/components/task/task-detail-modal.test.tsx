@@ -147,7 +147,7 @@ describe("TaskDetailModal", () => {
       expect(screen.getByDisplayValue("変更したタスク")).toBeInTheDocument();
       expect(props.onClose).not.toHaveBeenCalled();
 
-      await user.click(screen.getByRole("button", { name: "保存" }));
+      await user.click(screen.getByRole("button", { name: "変更を保存" }));
       expect(props.onUpdate).toHaveBeenCalledWith("task-1", expect.objectContaining({ title: "変更したタスク" }));
       expect(props.onClose).toHaveBeenCalledOnce();
     });
@@ -203,7 +203,7 @@ describe("TaskDetailModal", () => {
       expect(screen.queryByText("保存せずに閉じますか？")).not.toBeInTheDocument();
     });
 
-    it.each(["保存", "タスクを削除"])("%s ボタンでは破棄の確認を表示しない", async (button) => {
+    it.each(["変更を保存", "タスクを削除"])("%s ボタンでは破棄の確認を表示しない", async (button) => {
       const user = userEvent.setup();
       const { props } = renderDetail();
       fireEvent.change(screen.getByDisplayValue("テストタスク"), { target: { value: "変更したタスク" } });
@@ -212,7 +212,7 @@ describe("TaskDetailModal", () => {
 
       expect(props.onClose).toHaveBeenCalledOnce();
       expect(screen.queryByText("保存せずに閉じますか？")).not.toBeInTheDocument();
-      expect(button === "保存" ? props.onUpdate : props.onDelete).toHaveBeenCalledOnce();
+      expect(button === "変更を保存" ? props.onUpdate : props.onDelete).toHaveBeenCalledOnce();
     });
   });
 
@@ -235,7 +235,7 @@ describe("TaskDetailModal", () => {
       await user.clear(urlInput);
       await user.type(urlInput, "example.com");
 
-      await user.click(screen.getByText("保存"));
+      await user.click(screen.getByText("変更を保存"));
 
       expect(
         screen.getByText("URLはhttpまたはhttpsで始まる必要があります")
@@ -247,7 +247,7 @@ describe("TaskDetailModal", () => {
       const task = makeTask({ url: null });
       render(<TaskDetailModal {...defaultProps} task={task} onUpdate={vi.fn()} />);
 
-      await user.click(screen.getByText("保存"));
+      await user.click(screen.getByText("変更を保存"));
 
       expect(
         screen.queryByText("URLはhttpまたはhttpsで始まる必要があります")
@@ -268,7 +268,7 @@ describe("TaskDetailModal", () => {
       await user.clear(titleInput);
       await user.type(titleInput, "   ");
 
-      await user.click(screen.getByText("保存"));
+      await user.click(screen.getByText("変更を保存"));
 
       expect(onUpdate).not.toHaveBeenCalled();
     });
@@ -302,7 +302,7 @@ describe("TaskDetailModal", () => {
       // 既選択のカテゴリボタンをクリック
       await user.click(screen.getByText("仕事"));
       // 保存
-      await user.click(screen.getByText("保存"));
+      await user.click(screen.getByText("変更を保存"));
 
       expect(onUpdate).toHaveBeenCalledWith(
         "task-1",

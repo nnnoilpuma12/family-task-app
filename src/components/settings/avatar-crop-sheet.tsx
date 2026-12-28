@@ -30,7 +30,7 @@ interface AvatarCropSheetProps {
  */
 export function AvatarCropSheet({ isOpen, source, onCancel, onConfirm }: AvatarCropSheetProps) {
   return (
-    <BottomSheet isOpen={isOpen} onClose={onCancel} elevated>
+    <BottomSheet isOpen={isOpen} onClose={onCancel} ariaLabel="位置とサイズを調整" elevated>
       {source && (
         // 画像が変わったらズーム・位置を初期状態に戻すため key で作り直す
         <CropEditor key={source.url} source={source} onCancel={onCancel} onConfirm={onConfirm} />

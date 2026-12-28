@@ -46,14 +46,17 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-30 flex items-center gap-3 bg-surface/95 backdrop-blur border-b border-border px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <button onClick={() => router.back()} className="text-muted hover:text-foreground">
-          <ArrowLeft size={24} />
-        </button>
-        <h1 className="text-lg font-bold tracking-tight text-foreground">設定</h1>
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+        <div className="mx-auto flex w-full max-w-lg items-center gap-2 px-4 py-2">
+          <button type="button" aria-label="戻る" onClick={() => router.back()}
+            className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-surface-strong hover:text-foreground">
+            <ArrowLeft size={22} />
+          </button>
+          <h1 className="text-lg font-bold tracking-tight text-foreground">設定</h1>
+        </div>
       </header>
 
-      <div className="mx-auto max-w-lg p-4 flex flex-col gap-6">
+      <main className="mx-auto max-w-lg p-4 flex flex-col gap-6">
         {profile && (
           <div className="rounded-xl bg-surface p-4 border border-border">
             <ProfileEditor profile={profile} onUpdate={setProfile} />
@@ -71,9 +74,7 @@ export default function SettingsPage() {
           </div>
         )}
 
-        <div className="rounded-xl bg-surface p-4 border border-border">
-          <NotificationSettings />
-        </div>
+        <NotificationSettings />
 
         <div className="rounded-xl bg-surface p-4 border border-border">
           <CategorySettings
@@ -92,7 +93,7 @@ export default function SettingsPage() {
           <LogOut size={18} />
           ログアウト
         </button>
-      </div>
+      </main>
     </div>
   );
 }

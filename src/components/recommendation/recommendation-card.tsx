@@ -1,74 +1,76 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useState } from "react";
+import { toast } from "sonner";
+import { CategoryPicker } from "@/components/task/category-picker";
 import { Button } from "@/components/ui/button";
-import type { TaskRecommendation } from "@/types";
+import { formatNumber } from "@/lib/format-number";
+import type { Category, TaskRecommendation } from "@/types";
 
-function formatInterval(days: number): string {
-  if (days <= 7) return "1週間";
-  if (days <= 10) return "10日";
-  if (days <= 14) return "2週間";
-  if (days <= 21) return "3週間";
-  if (days <= 31) return "1ヶ月";
-  return `${days}日`;
+export interface RecommendationActions {
+  onAccept: (rec: TaskRecommendation, categoryId: string) => Promise<void>;
+  onDismiss: (normalizedTitle: string, medianDays: number) => Promise<void>;
 }
 
-interface RecommendationCardProps {
+interface RecommendationCardProps extends RecommendationActions {
   recommendation: TaskRecommendation;
-  categoryColor?: string | null;
-  onAccept: (rec: TaskRecommendation) => void;
-  onDismiss: (normalizedTitle: string, medianDays: number) => void;
+  categories: Category[];
 }
 
 export function RecommendationCard({
-  recommendation,
-  categoryColor,
-  onAccept,
-  onDismiss,
+  recommendation, categories, onAccept, onDismiss,
 }: RecommendationCardProps) {
+  const [choice, setChoice] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const original = categories.find((cat) => cat.id === recommendation.latest_category_id);
+  const destination = original ?? categories.find((cat) => cat.id === choice);
+  const days = recommendation.median_interval_days;
+
+  const run = async (action: "add" | "dismiss") => {
+    if (pending) return;
+    setPending(true);
+    try {
+      if (action === "dismiss") {
+        await onDismiss(recommendation.normalized_title, days);
+      } else if (destination) {
+        await onAccept(recommendation, destination.id);
+      }
+    } catch {
+      toast.error(action === "dismiss" ? "提案をスキップできませんでした" : "タスクを追加できませんでした");
+    } finally {
+      setPending(false);
+    }
+  };
+
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: -8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: 80 }}
-      transition={{ duration: 0.2 }}
-      className="bg-surface rounded-lg border border-border p-3 flex flex-col gap-2"
-      style={{
-        borderLeftWidth: categoryColor ? 3 : undefined,
-        borderLeftColor: categoryColor ?? undefined,
-      }}
-    >
+    <li className="space-y-2 py-3 [overflow-wrap:anywhere]">
       <div>
-        <p className="text-sm font-medium text-foreground">
-          {recommendation.latest_title}
-        </p>
-        <p className="text-xs text-muted mt-0.5">
-          前回から{recommendation.days_since_last}日経過 ・ 約
-          {formatInterval(recommendation.median_interval_days)}ごと
+        <p className="text-sm font-semibold text-foreground">{recommendation.latest_title}</p>
+        <p className="mt-0.5 text-xs text-muted">
+          前回の完了から{formatNumber(recommendation.days_since_last)}日 · 約{formatNumber(days)}日ごと
         </p>
       </div>
-      <div className="flex justify-end gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            onDismiss(
-              recommendation.normalized_title,
-              recommendation.median_interval_days
-            )
-          }
-        >
-          スキップ
+      {original ? (
+        <p className="flex items-center gap-1.5 text-sm text-foreground">
+          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: original.color }} />
+          追加先　{original.name}
+        </p>
+      ) : (
+        <CategoryPicker
+          label="追加先を選択"
+          categories={categories}
+          selectedId={destination?.id ?? null}
+          onChange={setChoice}
+        />
+      )}
+      <div className="flex flex-wrap items-center justify-end gap-1">
+        <Button variant="ghost" size="sm" disabled={pending} onClick={() => run("dismiss")}>
+          {formatNumber(days)}日間スキップ
         </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => onAccept(recommendation)}
-        >
-          作成する
+        <Button variant="secondary" size="sm" disabled={!destination || pending} onClick={() => run("add")}>
+          {destination && destination.name.length <= 8 ? `${destination.name}に追加` : "タスクに追加"}
         </Button>
       </div>
-    </motion.div>
+    </li>
   );
 }

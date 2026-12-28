@@ -26,7 +26,7 @@ export function CreateHouseholdForm() {
     );
 
     if (rpcError || !householdId) {
-      setError("ハウスホールドの作成に失敗しました");
+      setError("家族グループの作成に失敗しました");
       setLoading(false);
       return;
     }
@@ -40,7 +40,7 @@ export function CreateHouseholdForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error && (
-        <div className="rounded border border-border bg-danger/10 p-3 text-sm text-danger">
+        <div className="rounded border border-border bg-surface p-3 text-sm text-danger">
           {error}
         </div>
       )}
@@ -63,7 +63,7 @@ export function CreateHouseholdForm() {
         disabled={loading || !name.trim()}
         className="mt-2 rounded bg-primary px-4 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-dark disabled:opacity-50"
       >
-        {loading ? "作成中..." : "ハウスホールドを作成"}
+        {loading ? "作成中..." : "家族グループを作成"}
       </button>
     </form>
   );

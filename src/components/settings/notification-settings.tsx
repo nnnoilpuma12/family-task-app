@@ -44,14 +44,14 @@ export function NotificationSettings() {
   const isDisabled = permission === "denied" || isLoading;
 
   return (
-    <div>
+    <div className="rounded-xl border border-border bg-surface p-4">
       <h2 className="text-sm font-semibold text-foreground mb-3">プッシュ通知</h2>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {isSubscribed ? (
             <Bell size={20} className="text-primary" />
           ) : (
-            <BellOff size={20} className="text-subtle" />
+            <BellOff size={20} className="text-muted" />
           )}
           <div>
             <p className="text-sm font-medium text-foreground">
@@ -65,17 +65,24 @@ export function NotificationSettings() {
           </div>
         </div>
         <button
+          type="button"
+          role="switch"
+          aria-label="プッシュ通知"
+          aria-checked={isSubscribed}
+          aria-busy={isLoading}
           onClick={handleToggle}
           disabled={isDisabled}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-            isSubscribed ? "bg-primary" : "bg-border-strong"
-          } ${isDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
+          className={`inline-flex h-10 w-11 shrink-0 items-center rounded-lg ${isDisabled ? "opacity-50 cursor-not-allowed" : ""}`}
         >
-          <span
-            className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
-              isSubscribed ? "translate-x-6" : "translate-x-1"
-            }`}
-          />
+          <span className={`flex h-6 w-full items-center rounded-full transition-colors ${
+            isSubscribed ? "bg-primary" : "bg-border-strong"
+          }`}>
+            <span
+              className={`inline-block size-4 rounded-full bg-white transition-transform ${
+                isSubscribed ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </span>
         </button>
       </div>
     </div>

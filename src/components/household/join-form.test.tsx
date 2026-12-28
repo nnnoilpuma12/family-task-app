@@ -42,7 +42,7 @@ async function submitCode(code: string) {
   const user = userEvent.setup();
   render(<JoinHouseholdForm />, { wrapper: createQueryWrapper() });
   await user.type(screen.getByLabelText("招待コード"), code);
-  await user.click(screen.getByRole("button", { name: "ハウスホールドに参加" }));
+  await user.click(screen.getByRole("button", { name: "家族グループに参加" }));
 }
 
 describe("JoinHouseholdForm", () => {
@@ -126,7 +126,7 @@ describe("JoinHouseholdForm", () => {
 
       await user.type(screen.getByLabelText("招待コード"), "a1b2c3");
 
-      expect(screen.getByRole("button", { name: "ハウスホールドに参加" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "家族グループに参加" })).toBeDisabled();
       expect(mockClient.rpc).not.toHaveBeenCalled();
     });
   });

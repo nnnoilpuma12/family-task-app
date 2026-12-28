@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { Settings, ArrowUpDown, Check, BookMarked } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
+import { formatNumber } from "@/lib/format-number";
 import { createClient } from "@/lib/supabase/client";
 import { CategoryTabs } from "@/components/category/category-tabs";
 import { TaskList } from "@/components/task/task-list";
@@ -64,7 +65,7 @@ export default function Home() {
   const SORT_SHORT_LABELS: Record<string, string> = {
     created_desc: "新しい順",
     created_asc:  "古い順",
-    due_date:     "期日順",
+    due_date:     "期限順",
   };
 
   // Indicator refs for swipe ↔ tab sync
@@ -172,28 +173,44 @@ export default function Home() {
   }, [deleteTask, refetchRecommendations]);
   const handleCloseCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleSubmit = useCallback(async (task: { title: string; category_id?: string | null; due_date?: string | null; memo?: string | null; url?: string | null }) => {
+    const destination = categories.find((cat) => cat.id === task.category_id);
+    if (!destination) {
+      const error = new Error("追加先のカテゴリを選び直してください");
+      toast.error(error.message);
+      return { error };
+    }
     const result = await addTask({ ...task, created_by: profile?.id ?? null });
+    if (!result.error && result.data) {
+      toast.success(`「${destination.name}」に追加しました`, {
+        action: {
+          label: "開く",
+          onClick: () => {
+            setIsStapleOpen(false);
+            setSelectedCategoryId(destination.id);
+          },
+        },
+      });
+    }
     refetchRecommendations();
     return result;
-  }, [addTask, profile?.id, refetchRecommendations]);
+  }, [addTask, categories, profile?.id, refetchRecommendations]);
   const handleCloseDetail = useCallback(() => setSelectedTask(null), []);
   const handleUpdate = useCallback(async (id: string, updates: Partial<Task>) => {
     const result = await updateTask(id, updates);
     if (!result.error) refetchRecommendations();
     return result;
   }, [updateTask, refetchRecommendations]);
-  const handleAcceptRecommendation = useCallback(async (rec: TaskRecommendation) => {
-    await addTask({
+  const handleAcceptRecommendation = useCallback(async (rec: TaskRecommendation, categoryId: string) => {
+    await handleSubmit({
       title: rec.latest_title,
-      category_id: rec.latest_category_id,
+      category_id: categoryId,
       memo: rec.latest_memo,
-      created_by: profile?.id ?? null,
     });
-    await refetchRecommendations();
-  }, [addTask, profile?.id, refetchRecommendations]);
+  }, [handleSubmit]);
 
-  const handleDeleteAllDone = useCallback(async () => {
-    const doneSnapshot = tasks.filter((t) => t.is_done);
+  const handleDeleteAllDone = useCallback(async (ids: string[]) => {
+    const confirmed = new Set(ids);
+    const doneSnapshot = tasks.filter((t) => t.is_done && confirmed.has(t.id));
     if (doneSnapshot.length === 0) return;
 
     // 1 件ずつ削除すると「もっと見る」で読み込んだぶんだけリクエストが同時に飛ぶため、
@@ -205,7 +222,7 @@ export default function Home() {
       return;
     }
 
-    toast(`完了済み${deleted.length}件を削除しました`, {
+    toast(`完了済み${formatNumber(deleted.length)}件を削除しました`, {
       action: {
         label: "元に戻す",
         onClick: () => {
@@ -232,13 +249,13 @@ export default function Home() {
     <div className="min-h-dvh bg-background">
       {/* Header */}
       <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-surface/95 backdrop-blur border-b border-border">
-        <div className="flex items-center justify-between px-4 py-3">
+        <div className="mx-auto flex w-full items-center justify-between gap-2 px-4 py-2 md:max-w-2xl">
           {loading ? (
             <div className="h-5 w-28 rounded bg-surface-strong animate-pulse" />
           ) : (
-            <h1 className="text-lg font-bold tracking-tight text-foreground">{householdName}</h1>
+            <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-foreground" title={householdName}>{householdName}</h1>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-[65%] shrink-0 items-center gap-1">
             {loading ? (
               <>
                 <div className="h-7 w-7 rounded-full bg-surface-strong animate-pulse" />
@@ -252,10 +269,10 @@ export default function Home() {
                 members={members}
               />
             )}
-            <div className="h-5 w-px bg-border mx-1" />
+            <div className="mx-1 h-5 w-px shrink-0 bg-border" />
             <button
               onClick={() => router.push("/settings")}
-              className="p-1.5 text-muted hover:text-foreground"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-strong hover:text-foreground"
               aria-label="設定"
             >
               <Settings size={20} />
@@ -263,7 +280,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="flex items-center">
+        <div className="mx-auto flex w-full items-center md:max-w-2xl">
           <div className="flex-1 min-w-0">
             <CategoryTabs
               categories={categories}
@@ -274,17 +291,17 @@ export default function Home() {
               loading={loading}
             />
           </div>
-          <div className="shrink-0 pr-3">
+          <div className="shrink-0 pr-4">
             <button
               onClick={() => setIsSortOpen(true)}
               aria-label="並び替え"
               className={
                 sortOption !== "manual"
-                  ? "flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium bg-primary/10 text-primary"
-                  : "p-1.5 text-muted hover:text-foreground"
+                  ? "flex min-h-10 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium bg-primary-soft text-primary-dark"
+                  : "flex size-10 items-center justify-center rounded-full text-muted hover:bg-surface-strong hover:text-foreground"
               }
             >
-              <ArrowUpDown size={14} />
+              <ArrowUpDown size={18} />
               {sortOption !== "manual" && (
                 <span>{SORT_SHORT_LABELS[sortOption]}</span>
               )}
@@ -295,7 +312,7 @@ export default function Home() {
 
       {/* Task List */}
       <main className="pt-2 mx-auto w-full md:max-w-2xl">
-        {!tasksLoading && !recsLoading && visibleRecommendations.length > 0 && (
+        {!tasksLoading && !recsLoading && (
           <RecommendationSection
             recommendations={visibleRecommendations}
             categories={categories}
@@ -406,7 +423,7 @@ export default function Home() {
               }}
               className="flex items-center justify-between rounded px-4 py-3 text-left text-sm font-medium hover:bg-surface-strong active:bg-border-strong"
             >
-              <span className={sortOption === opt.value ? "text-primary" : "text-foreground"}>
+              <span className={sortOption === opt.value ? "text-primary-dark" : "text-foreground"}>
                 {opt.label}
               </span>
               {sortOption === opt.value && <Check size={16} className="text-primary shrink-0" />}
