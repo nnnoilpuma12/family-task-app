@@ -27,7 +27,7 @@ export function SortableStapleCard(props: SortableStapleCardProps) {
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="relative h-full">
+    <div ref={setNodeRef} style={style} className="relative h-full min-w-0">
       <StapleItemCard {...props} isDragging={isDragging} />
       {props.isEditMode && (
         <button
@@ -36,7 +36,7 @@ export function SortableStapleCard(props: SortableStapleCardProps) {
           {...attributes}
           {...listeners}
           aria-label={`${props.item.name}を並べ替え`}
-          className="absolute right-0 top-0 flex h-8 w-8 touch-none items-center justify-center text-muted cursor-grab active:cursor-grabbing"
+          className="absolute right-0 top-0 flex size-10 touch-none items-center justify-center text-muted cursor-grab active:cursor-grabbing"
         >
           <GripVertical size={16} />
         </button>

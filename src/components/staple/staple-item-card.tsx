@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, type PointerEvent } from "react";
 import { motion } from "framer-motion";
-import { X, ShoppingCart } from "lucide-react";
+import { formatNumber } from "@/lib/format-number";
+import { Trash2, ShoppingCart } from "lucide-react";
 import type { StapleItem, Category } from "@/types";
 
 interface StapleItemCardProps {
@@ -18,8 +19,8 @@ interface StapleItemCardProps {
 function CategoryPill({ cat }: { cat: Category }) {
   return (
     <span
-      className="mt-0.5 max-w-full truncate rounded-full px-1.5 py-0.5 text-[9px] font-medium leading-none"
-      style={{ color: cat.color, backgroundColor: `${cat.color}20` }}
+      className="max-w-full rounded-full px-2 py-0.5 text-xs font-medium text-foreground [overflow-wrap:anywhere]"
+      style={{ backgroundColor: `${cat.color}20` }}
     >
       {cat.name}
     </span>
@@ -28,7 +29,7 @@ function CategoryPill({ cat }: { cat: Category }) {
 
 function formatQuantity(quantity: number | null, unit: string | null): string {
   if (quantity === null) return "";
-  const q = Number.isInteger(quantity) ? quantity.toString() : quantity.toString();
+  const q = formatNumber(quantity);
   return unit ? `${q}${unit}` : q;
 }
 
@@ -45,6 +46,8 @@ export function StapleItemCard({
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressStart = useRef<{ x: number; y: number } | null>(null);
 
+  const suppressClick = useRef(false);
+
   const cancelPress = () => {
     if (longPressTimer.current !== null) {
       clearTimeout(longPressTimer.current);
@@ -53,14 +56,20 @@ export function StapleItemCard({
     pressStart.current = null;
   };
 
+  const cancelGesture = () => {
+    if (pressStart.current) suppressClick.current = true;
+    cancelPress();
+  };
+
   useEffect(() => cancelPress, []);
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (isEditMode || !event.isPrimary || event.button !== 0) return;
     cancelPress();
+    suppressClick.current = false;
     pressStart.current = { x: event.clientX, y: event.clientY };
     longPressTimer.current = setTimeout(() => {
-      cancelPress();
+      cancelGesture();
       onLongPress(item);
     }, 500);
   };
@@ -68,80 +77,74 @@ export function StapleItemCard({
   const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     const start = pressStart.current;
     if (event.isPrimary && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
-      cancelPress();
+      cancelGesture();
     }
-  };
-
-  const handlePointerUp = (event: PointerEvent<HTMLButtonElement>) => {
-    if (!event.isPrimary || event.button !== 0) return;
-    const shouldAdd = pressStart.current !== null && !isEditMode;
-    cancelPress();
-    if (shouldAdd) onAddToTask(item);
   };
 
   const qtyText = formatQuantity(item.default_quantity, item.default_unit);
 
   return (
     <motion.div
-      className="relative h-full"
-      animate={
-        isEditMode
-          ? { rotate: [-1, 1, -1, 1, 0] }
-          : { rotate: 0 }
-      }
-      transition={
-        isEditMode
-          ? { repeat: Infinity, duration: 0.35, ease: "easeInOut" }
-          : { duration: 0.15 }
-      }
+      className="relative flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface"
+      style={{ borderLeftColor: cat?.color, borderLeftWidth: cat ? "3px" : undefined }}
     >
       {isEditMode && (
         <button
+          type="button"
           onClick={() => onDelete(item.id)}
-          className="absolute -top-2 -left-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-white shadow"
+          className="flex size-10 items-center justify-center self-start rounded-lg text-danger hover:bg-danger/10"
           aria-label={`${item.name}を削除`}
         >
-          <X size={12} />
+          <Trash2 size={16} aria-hidden="true" />
         </button>
       )}
 
       <button
+        type="button"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={cancelPress}
-        onPointerCancel={cancelPress}
+        onPointerUp={cancelPress}
+        onPointerLeave={cancelGesture}
+        onPointerCancel={cancelGesture}
         onContextMenu={(e) => e.preventDefault()}
-        onClick={isEditMode ? () => onLongPress(item) : undefined}
-        disabled={isDragging}
-        aria-label={`${item.name}${cat ? `（${cat.name}に追加）` : ""}をタップして追加`}
-        className={[
-          "flex w-full h-full flex-col items-center gap-1.5 rounded-xl border border-border px-2 py-3 text-center transition-colors",
-          "bg-surface active:bg-surface-strong",
-          isEditMode ? "cursor-default" : "cursor-pointer",
-          isDragging ? "opacity-50 shadow-lg" : "",
-        ].join(" ")}
-        style={{
-          borderLeftColor: cat?.color,
-          borderLeftWidth: cat ? "3px" : undefined,
+        onClick={(event) => {
+          // キーや支援技術による click は直前のポインター操作とは独立。
+          if (event.detail > 0 && suppressClick.current) return;
+          if (isEditMode || !cat) onLongPress(item);
+          else onAddToTask(item);
         }}
+        disabled={isDragging}
+        aria-label={isEditMode ? `${item.name}を編集` : cat
+          ? `${item.name}${qtyText}を${cat.name}に追加`
+          : `${item.name}の追加先を選択`}
+        className="flex w-full min-w-0 flex-1 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center transition-colors hover:bg-primary-soft active:bg-surface-strong disabled:opacity-50"
       >
         <span className="text-2xl leading-none" aria-hidden>
           {item.icon ?? <ShoppingCart size={20} className="text-muted" />}
         </span>
-        <span className="w-full truncate text-xs font-medium text-foreground leading-tight">
+        <span className="w-full line-clamp-2 text-sm font-medium text-foreground [overflow-wrap:anywhere]">
           {item.name}
         </span>
         {qtyText && (
-          <span className="text-[10px] text-muted leading-none">{qtyText}</span>
+          <span className="max-w-full text-xs text-muted [overflow-wrap:anywhere]">{qtyText}</span>
         )}
         {item.use_count > 0 && (
-          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary leading-none">
-            {item.use_count}回
+          <span className="max-w-full text-xs text-muted [overflow-wrap:anywhere]">
+            {formatNumber(item.use_count)}回
           </span>
         )}
-        {cat && <CategoryPill cat={cat} />}
+        {cat ? <CategoryPill cat={cat} /> : <span className="text-xs text-muted">追加先を選択</span>}
       </button>
+      {!isEditMode && cat && (
+        <button
+          type="button"
+          onClick={() => onLongPress(item)}
+          aria-label={`${item.name}の数量・メモを変更して追加`}
+          className="min-h-10 rounded-lg px-1 text-xs font-medium text-primary-dark hover:bg-primary-soft"
+        >
+          数量・メモ
+        </button>
+      )}
     </motion.div>
   );
 }

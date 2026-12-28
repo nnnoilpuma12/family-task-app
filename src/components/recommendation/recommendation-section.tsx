@@ -1,54 +1,36 @@
 "use client";
 
-import { AnimatePresence } from "framer-motion";
-import { Lightbulb } from "lucide-react";
-import { RecommendationCard } from "@/components/recommendation/recommendation-card";
+import { Lightbulb, ChevronDown } from "lucide-react";
+import { RecommendationCard, type RecommendationActions } from "@/components/recommendation/recommendation-card";
 import type { TaskRecommendation, Category } from "@/types";
 
-interface RecommendationSectionProps {
+interface RecommendationSectionProps extends RecommendationActions {
   recommendations: TaskRecommendation[];
   categories: Category[];
-  onAccept: (rec: TaskRecommendation) => void;
-  onDismiss: (normalizedTitle: string, medianDays: number) => void;
 }
 
 export function RecommendationSection({
-  recommendations,
-  categories,
-  onAccept,
-  onDismiss,
+  recommendations, categories, onAccept, onDismiss,
 }: RecommendationSectionProps) {
-  if (recommendations.length === 0) return null;
-
-  const categoryColorMap = new Map(
-    categories.map((c) => [c.id, c.color])
-  );
-
   return (
-    <div className="bg-primary-soft rounded-xl p-3 mx-4 mb-3 border border-border">
-      <div className="flex items-center gap-1.5 mb-2">
-        <Lightbulb className="w-4 h-4 text-primary" />
-        <span className="text-xs font-semibold text-primary">
-          そろそろやる時期かも
-        </span>
-      </div>
-      <div className="flex flex-col gap-2">
-        <AnimatePresence mode="popLayout">
-          {recommendations.map((rec) => (
-            <RecommendationCard
-              key={rec.normalized_title}
-              recommendation={rec}
-              categoryColor={
-                rec.latest_category_id
-                  ? (categoryColorMap.get(rec.latest_category_id) ?? null)
-                  : null
-              }
-              onAccept={onAccept}
-              onDismiss={onDismiss}
-            />
-          ))}
-        </AnimatePresence>
-      </div>
-    </div>
+    <details hidden={recommendations.length === 0} className="group mx-4 mb-2 rounded-lg bg-primary-soft px-3">
+      <summary className="flex min-h-11 list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+        <Lightbulb size={16} aria-hidden="true" className="shrink-0 text-primary-dark" />
+        完了履歴からの提案（{recommendations.length}件）
+        <ChevronDown size={16} aria-hidden="true" className="ml-auto shrink-0 group-open:rotate-180" />
+      </summary>
+      <p className="text-xs text-muted">スキップすると、指定した期間は家族全員にこの提案が表示されません。</p>
+      <ul className="divide-y divide-border">
+        {recommendations.map((rec) => (
+          <RecommendationCard
+            key={rec.normalized_title}
+            recommendation={rec}
+            categories={categories}
+            onAccept={onAccept}
+            onDismiss={onDismiss}
+          />
+        ))}
+      </ul>
+    </details>
   );
 }

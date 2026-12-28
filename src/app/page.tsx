@@ -173,25 +173,40 @@ export default function Home() {
   }, [deleteTask, refetchRecommendations]);
   const handleCloseCreate = useCallback(() => setIsCreateOpen(false), []);
   const handleSubmit = useCallback(async (task: { title: string; category_id?: string | null; due_date?: string | null; memo?: string | null; url?: string | null }) => {
+    const destination = categories.find((cat) => cat.id === task.category_id);
+    if (!destination) {
+      const error = new Error("追加先のカテゴリを選び直してください");
+      toast.error(error.message);
+      return { error };
+    }
     const result = await addTask({ ...task, created_by: profile?.id ?? null });
+    if (!result.error && result.data) {
+      toast.success(`「${destination.name}」に追加しました`, {
+        action: {
+          label: "開く",
+          onClick: () => {
+            setIsStapleOpen(false);
+            setSelectedCategoryId(destination.id);
+          },
+        },
+      });
+    }
     refetchRecommendations();
     return result;
-  }, [addTask, profile?.id, refetchRecommendations]);
+  }, [addTask, categories, profile?.id, refetchRecommendations]);
   const handleCloseDetail = useCallback(() => setSelectedTask(null), []);
   const handleUpdate = useCallback(async (id: string, updates: Partial<Task>) => {
     const result = await updateTask(id, updates);
     if (!result.error) refetchRecommendations();
     return result;
   }, [updateTask, refetchRecommendations]);
-  const handleAcceptRecommendation = useCallback(async (rec: TaskRecommendation) => {
-    await addTask({
+  const handleAcceptRecommendation = useCallback(async (rec: TaskRecommendation, categoryId: string) => {
+    await handleSubmit({
       title: rec.latest_title,
-      category_id: rec.latest_category_id,
+      category_id: categoryId,
       memo: rec.latest_memo,
-      created_by: profile?.id ?? null,
     });
-    await refetchRecommendations();
-  }, [addTask, profile?.id, refetchRecommendations]);
+  }, [handleSubmit]);
 
   const handleDeleteAllDone = useCallback(async (ids: string[]) => {
     const confirmed = new Set(ids);
@@ -297,7 +312,7 @@ export default function Home() {
 
       {/* Task List */}
       <main className="pt-2 mx-auto w-full md:max-w-2xl">
-        {!tasksLoading && !recsLoading && visibleRecommendations.length > 0 && (
+        {!tasksLoading && !recsLoading && (
           <RecommendationSection
             recommendations={visibleRecommendations}
             categories={categories}

@@ -2,26 +2,30 @@
 
 import { useState } from "react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import type { StapleItem } from "@/types";
+import { Button } from "@/components/ui/button";
+import { CategoryPicker } from "@/components/task/category-picker";
+import type { Category, StapleItem } from "@/types";
 
 interface StapleQuickAddSheetProps {
   isOpen: boolean;
+  categories: Category[];
   item: StapleItem | null;
   onClose: () => void;
-  onConfirm: (item: StapleItem, overrideQuantity: number | null, overrideNote: string | null) => void;
+  onConfirm: (item: StapleItem, overrideQuantity: number | null, overrideNote: string | null) => Promise<boolean>;
 }
 
-export function StapleQuickAddSheet({ isOpen, item, onClose, onConfirm }: StapleQuickAddSheetProps) {
+export function StapleQuickAddSheet({ isOpen, item, categories, onClose, onConfirm }: StapleQuickAddSheetProps) {
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={item?.name ?? ""} elevated>
       {isOpen && item && (
-        <QuickAddForm key={item.id} item={item} onClose={onClose} onConfirm={onConfirm} />
+        <QuickAddForm key={item.id} item={item} categories={categories} onClose={onClose} onConfirm={onConfirm} />
       )}
     </BottomSheet>
   );
 }
 
-function QuickAddForm({ item, onClose, onConfirm }: {
+function QuickAddForm({ item, categories, onClose, onConfirm }: {
+  categories: Category[];
   item: StapleItem;
   onClose: () => void;
   onConfirm: StapleQuickAddSheetProps["onConfirm"];
@@ -33,18 +37,34 @@ function QuickAddForm({ item, onClose, onConfirm }: {
   );
   const [note, setNote] = useState(() => item.note ?? "");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [categoryId, setCategoryId] = useState(item.category_id);
+  const [saving, setSaving] = useState(false);
+  const valid = categories.some((category) => category.id === categoryId);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const quantity = quantityStr ? parseFloat(quantityStr) : null;
-    onConfirm(item, quantity !== null && !isNaN(quantity) ? quantity : null, note.trim() || null);
-    onClose();
+    if (saving || !valid) return;
+    setSaving(true);
+    try {
+      const saved = await onConfirm(
+        { ...item, category_id: categoryId },
+        quantityStr ? Number(quantityStr) : null,
+        note.trim() || null
+      );
+      if (saved) onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <p className="text-sm text-muted">数量・メモを調整してリストに追加できます</p>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <CategoryPicker label="追加先のカテゴリ" categories={categories} selectedId={categoryId} onChange={setCategoryId} />
+      <div>
+        <label htmlFor="quick-quantity" className="field-label">数量（任意）</label>
         <div className="flex items-center gap-2">
           <input
+            id="quick-quantity"
             type="number"
             inputMode="decimal"
             value={quantityStr}
@@ -52,26 +72,28 @@ function QuickAddForm({ item, onClose, onConfirm }: {
             placeholder="数量"
             min="0"
             step="0.5"
-            className="flex-1 rounded border border-border-strong bg-surface px-4 py-3 text-sm text-foreground placeholder:text-subtle outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
+            className="flex-1 rounded border border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-subtle outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
           />
           {item.default_unit && (
             <span className="text-sm text-muted">{item.default_unit}</span>
           )}
         </div>
+      </div>
+      <div>
+        <label htmlFor="quick-note" className="field-label">メモ（任意）</label>
         <textarea
+          id="quick-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="メモ（任意）"
           rows={2}
           maxLength={1000}
-          className="rounded border border-border-strong bg-surface px-4 py-3 text-sm text-foreground placeholder:text-subtle outline-none resize-none focus:border-focus focus:ring-2 focus:ring-focus/15"
+          className="w-full rounded border border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-subtle outline-none resize-none focus:border-focus focus:ring-2 focus:ring-focus/15"
         />
-        <button
-          type="submit"
-          className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white active:bg-primary/90"
-        >
-          リストに追加
-        </button>
-      </form>
+      </div>
+      <Button type="submit" disabled={!valid || saving}>
+        {saving ? "追加中..." : "リストに追加"}
+      </Button>
+    </form>
   );
 }

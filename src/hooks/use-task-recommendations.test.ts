@@ -145,6 +145,17 @@ describe("useTaskRecommendations", () => {
       expect(result.current.recommendations[0].normalized_title).toBe("洗濯");
     });
 
+    it("保存に失敗した場合は提案を残す", async () => {
+      chain._result = { data: null, error: { message: "offline" } };
+      mockClient.rpc.mockReturnValue(rpcResult({ data: [makeRecommendation()], error: null }));
+      const { result } = renderHook(() => useTaskRecommendations(HOUSEHOLD_ID), {
+        wrapper: createQueryWrapper(),
+      });
+      await waitFor(() => expect(result.current.recommendations).toHaveLength(1));
+      await expect(result.current.dismiss("掃除", 7)).rejects.toMatchObject({ message: "offline" });
+      expect(result.current.recommendations).toHaveLength(1);
+    });
+
     it("dismissed_until が medianDays 分後の日付になっている", async () => {
       const rec = makeRecommendation({ median_interval_days: 14 });
       mockClient.rpc.mockReturnValue(rpcResult({ data: [rec], error: null }));
