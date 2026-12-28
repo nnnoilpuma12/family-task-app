@@ -7,13 +7,16 @@ import {
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
+  KeyboardSensor,
   PointerSensor,
   TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
+import { useLocalDay } from "@/hooks/use-local-day";
+import { formatNumber } from "@/lib/format-number";
 import { Trash2 } from "lucide-react";
 import { TaskItem } from "@/components/task/task-item";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -31,7 +34,7 @@ interface TaskListProps {
   onTap: (task: Task) => void;
   onDelete: (id: string) => void;
   onReorder: (orderedIds: string[]) => void;
-  onDeleteAllDone: () => void;
+  onDeleteAllDone: (ids: string[]) => void;
   onLoadMoreCompleted?: () => void;
   hasMoreCompleted?: boolean;
   loadingMoreCompleted?: boolean;
@@ -52,6 +55,7 @@ export function TaskList({
   loadingMoreCompleted = false,
   isDndEnabled = true,
 }: TaskListProps) {
+  const today = useLocalDay();
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
 
@@ -111,7 +115,7 @@ export function TaskList({
   const [showConfirm, setShowConfirm] = useState(false);
 
   const handleConfirmDelete = () => {
-    onDeleteAllDone();
+    onDeleteAllDone(doneTasks.map((task) => task.id));
     setShowConfirm(false);
   };
 
@@ -140,7 +144,8 @@ export function TaskList({
 
   const sensors = useSensors(
     useSensor(PointerSensor, POINTER_OPTIONS),
-    useSensor(TouchSensor, TOUCH_OPTIONS)
+    useSensor(TouchSensor, TOUCH_OPTIONS),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -164,7 +169,7 @@ export function TaskList({
 
   if (tasks.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-subtle">
+      <div className="flex flex-col items-center justify-center py-20 text-muted">
         <p className="text-lg">タスクがありません</p>
         <p className="mt-1 text-sm">右下の＋ボタンで追加しましょう</p>
         {onLoadMoreCompleted && hasMoreCompleted && (
@@ -189,6 +194,7 @@ export function TaskList({
           collisionDetection={closestCenter}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveId(null)}
         >
           <SortableContext
             items={dndOrderedIds ?? prevActiveTaskIds}
@@ -199,6 +205,7 @@ export function TaskList({
                 <TaskItem
                   key={task.id}
                   task={task}
+                  today={today}
                   category={categoryMap.get(task.category_id ?? "")}
                   createdBy={task.created_by ? memberMap.get(task.created_by) : undefined}
                   onToggle={handleToggle}
@@ -215,6 +222,7 @@ export function TaskList({
             {activeTask && (
               <TaskItem
                 task={activeTask}
+                today={today}
                 category={categoryMap.get(activeTask.category_id ?? "")}
                 createdBy={activeTask.created_by ? memberMap.get(activeTask.created_by) : undefined}
                 onToggle={() => {}}
@@ -229,9 +237,9 @@ export function TaskList({
 
         {doneTasks.length > 0 && (
           <>
-            <div className="mt-4 flex items-center justify-between px-1">
-              <p className="text-xs font-medium text-subtle uppercase tracking-wider">
-                完了 ({doneTasks.length})
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1">
+              <p className="text-xs font-medium text-muted uppercase tracking-wider">
+                完了 ({formatNumber(doneTasks.length)})
               </p>
               <button
                 type="button"
@@ -239,13 +247,13 @@ export function TaskList({
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-danger/10 px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/15"
               >
                 <Trash2 size={16} />
-                すべて削除
+                読み込み済みの完了分を削除
               </button>
             </div>
             <ConfirmDialog
               isOpen={showConfirm}
-              title="完了済みタスクを削除"
-              description={`${doneTasks.length}件の完了済みタスクを削除します。削除後は「元に戻す」から復元できます。`}
+              title={`「${categoryMap.get(doneTasks[0].category_id ?? "")?.name ?? "このカテゴリ"}」の完了分を削除`}
+              description={`読み込み済みの${formatNumber(doneTasks.length)}件の完了済みタスクを削除します。未表示の読み込み済み分も含みます。削除直後は「元に戻す」で復元できます。`}
               confirmLabel="削除する"
               variant="destructive"
               onConfirm={handleConfirmDelete}
@@ -256,6 +264,7 @@ export function TaskList({
                 <TaskItem
                   key={task.id}
                   task={task}
+                  today={today}
                   category={categoryMap.get(task.category_id ?? "")}
                   createdBy={task.created_by ? memberMap.get(task.created_by) : undefined}
                   onToggle={handleToggle}

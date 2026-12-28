@@ -163,8 +163,24 @@ describe("TaskItem", () => {
       await user.click(screen.getAllByRole("button")[0]);
 
       expect(onToggle).toHaveBeenCalledWith("t-9", false);
-      // stopPropagation でカードのタップは発火しない
+      // 詳細を開く操作とは独立している
       expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it("キーボードで詳細と完了を個別に実行する", async () => {
+      const user = userEvent.setup();
+      const { onTap, onToggle } = renderItem({ task: makeTask({ due_date: "2026-08-05" }) });
+      const detail = screen.getByRole("button", { name: "「牛乳を買う」の詳細を開く" });
+      expect(detail).toHaveAccessibleDescription(/期限超過・\s*8\/5/);
+      await user.tab();
+      await user.keyboard(" ");
+      expect(onToggle).toHaveBeenCalledTimes(1);
+      expect(onTap).not.toHaveBeenCalled();
+      await user.tab();
+      expect(detail).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(onTap).toHaveBeenCalledTimes(1);
+      expect(onToggle).toHaveBeenCalledTimes(1);
     });
 
     it("カードを押すと onTap を呼ぶ", async () => {

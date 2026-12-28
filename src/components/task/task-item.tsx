@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, memo } from "react";
+import { useCallback, useId, memo } from "react";
 import { motion, useMotionValue, useTransform } from "framer-motion";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, Calendar, GripVertical, Trash2 } from "lucide-react";
+import { Check, Calendar, ChevronRight, GripVertical, Trash2 } from "lucide-react";
 import type { Task, Category, Profile } from "@/types";
-import { formatDueDate } from "@/lib/date";
+import { getDueDateInfo } from "@/lib/date";
 
 // リスト項目の入場スプリング。DESIGN.md §6.1 の既定スプリング
 //（damping 20 / stiffness 300）は整定まで約 460ms かかり、同 §6 の
@@ -18,6 +18,7 @@ const ENTER_TRANSITION = { type: "spring", damping: 38, stiffness: 560 } as cons
 
 interface TaskItemProps {
   task: Task;
+  today?: string;
   category?: Category | null;
   createdBy?: Profile | null;
   onToggle: (id: string, isDone: boolean) => void;
@@ -30,6 +31,7 @@ interface TaskItemProps {
 
 export const TaskItem = memo(function TaskItem({
   task,
+  today,
   createdBy,
   onToggle,
   onTap,
@@ -44,6 +46,7 @@ export const TaskItem = memo(function TaskItem({
   }, [task.id, task.is_done, onToggle]);
 
   const showDone = task.is_done;
+  const metadataId = useId();
 
   // Swipe-to-delete (done tasks only)
   const dragX = useMotionValue(0);
@@ -55,6 +58,7 @@ export const TaskItem = memo(function TaskItem({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition: sortTransition,
   } = useSortable({ id: task.id, disabled: !isSortable });
@@ -64,19 +68,11 @@ export const TaskItem = memo(function TaskItem({
     transition: sortTransition,
   };
 
-  const isOverdue = task.due_date && !task.is_done && new Date(task.due_date) < new Date(new Date().toDateString());
-
-  const isToday = task.due_date && !task.is_done && (() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const d = new Date(task.due_date!); d.setHours(0, 0, 0, 0);
-    return d.getTime() === today.getTime();
-  })();
-
-  const isTomorrow = task.due_date && !task.is_done && (() => {
-    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(0, 0, 0, 0);
-    const d = new Date(task.due_date!); d.setHours(0, 0, 0, 0);
-    return d.getTime() === tomorrow.getTime();
-  })();
+  const due = task.due_date ? getDueDateInfo(task.due_date, today) : null;
+  const status = task.is_done ? null : due?.status;
+  const isOverdue = status === "overdue";
+  const isToday = status === "today";
+  const isTomorrow = status === "tomorrow";
 
   const urgencyBorderClass = isOverdue
     ? "border border-border border-l-2 border-l-danger"
@@ -88,15 +84,9 @@ export const TaskItem = memo(function TaskItem({
 
   const dueDateClass = isOverdue
     ? "text-danger font-medium"
-    : isToday
-    ? "text-warning font-medium"
-    : isTomorrow
+    : isToday || isTomorrow
     ? "text-caution font-medium"
     : "text-muted";
-
-  const handleCardClick = () => {
-    onTap(task);
-  };
 
   const swipeProps = task.is_done && !isOverlay
     ? {
@@ -115,7 +105,7 @@ export const TaskItem = memo(function TaskItem({
     : {};
 
   return (
-    <div ref={setNodeRef} style={sortStyle} data-task-item>
+    <div ref={setNodeRef} style={sortStyle} data-task-item aria-hidden={isOverlay || undefined} inert={isOverlay || undefined}>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: isDragging ? 0.4 : 1, y: 0 }}
@@ -138,32 +128,28 @@ export const TaskItem = memo(function TaskItem({
 
         {/* Card */}
         <motion.div
-          className={`relative flex items-center gap-2 bg-surface px-3 py-1.5 rounded-lg cursor-pointer transition-colors ${urgencyBorderClass}`}
-          onClick={handleCardClick}
+          className={`relative flex items-center bg-surface rounded-lg hover:bg-primary-soft transition-colors ${urgencyBorderClass}`}
           {...swipeProps}
         >
-          {/* Drag handle (only for sortable active tasks) */}
           {isSortable && (
-            <div
+            <button
+              type="button"
+              ref={setActivatorNodeRef}
               {...attributes}
               {...listeners}
-              className="touch-none text-subtle cursor-grab active:cursor-grabbing"
-              onClick={(e) => e.stopPropagation()}
+              aria-label={`「${task.title}」を並べ替え`}
+              className="flex h-10 w-10 shrink-0 items-center justify-center touch-none text-muted cursor-grab active:cursor-grabbing"
             >
-              <GripVertical size={14} />
-            </div>
+              <GripVertical size={16} />
+            </button>
           )}
 
-          {/* Checkbox */}
           <button
             type="button"
             aria-label={showDone ? `「${task.title}」を未完了に戻す` : `「${task.title}」を完了にする`}
             aria-pressed={showDone}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleToggle();
-            }}
-            className="shrink-0 flex items-center justify-center p-3 -m-3 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            onClick={handleToggle}
+            className="flex h-11 w-11 shrink-0 items-center justify-center touch-manipulation"
           >
             <motion.span
               whileTap={{ scale: 0.85 }}
@@ -187,36 +173,38 @@ export const TaskItem = memo(function TaskItem({
             </motion.span>
           </button>
 
-          {/* Content */}
-          <div className="flex-1 min-w-0">
-            <p
-              className={`text-sm font-medium truncate ${
-                showDone ? "text-subtle line-through" : "text-foreground"
-              }`}
-            >
-              {task.title}
-            </p>
-            {(task.due_date || createdBy) && (
-              <div className="flex items-center gap-2 mt-0.5">
-                {task.due_date && (
-                  <span
-                    className={`flex items-center gap-0.5 text-xs ${dueDateClass}`}
-                  >
-                    <Calendar size={10} />
-                    {formatDueDate(task.due_date)}
-                    {isToday && (
-                      <span className="ml-0.5 text-warning font-bold leading-none">!</span>
-                    )}
-                  </span>
-                )}
-                {createdBy && (
-                  <span className="text-xs text-subtle">
-                    {createdBy.nickname}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => onTap(task)}
+            aria-label={`「${task.title}」の詳細を開く`}
+            aria-describedby={due || createdBy ? metadataId : undefined}
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-1.5 pr-3 text-left"
+          >
+            <span className="min-w-0 flex-1">
+              <span className={`block truncate text-sm font-medium ${
+                showDone ? "text-muted line-through" : "text-foreground"
+              }`}>
+                {task.title}
+              </span>
+              {(due || createdBy) && (
+                <span id={metadataId} className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
+                  {due && (
+                    <span className={`inline-flex items-center gap-1 ${dueDateClass}`}>
+                      <Calendar size={12} aria-hidden="true" />
+                      {isOverdue ? `期限超過・${due.label}` : due.label}
+                      {isToday && <span aria-hidden="true" className="font-bold">!</span>}
+                    </span>
+                  )}
+                  {createdBy && (
+                    <span className="truncate text-muted">
+                      <span className="sr-only">作成者</span>{createdBy.nickname}
+                    </span>
+                  )}
+                </span>
+              )}
+            </span>
+            <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
+          </button>
         </motion.div>
       </motion.div>
     </div>

@@ -1,68 +1,53 @@
 "use client";
 
+import { useId } from "react";
+import { Check } from "lucide-react";
+import { useLocalDay } from "@/hooks/use-local-day";
 import { getQuickDate } from "@/lib/date";
 
 interface QuickDatePickerProps {
   value: string;
   onChange: (date: string) => void;
-  showClear?: boolean;
-  label?: string;
 }
 
-export function QuickDatePicker({
-  value,
-  onChange,
-  showClear = false,
-  label,
-}: QuickDatePickerProps) {
-  const todayDate = getQuickDate(0);
-  const tomorrowDate = getQuickDate(1);
-  const isTodaySelected = value === todayDate;
-  const isTomorrowSelected = value === tomorrowDate;
-
+export function QuickDatePicker({ value, onChange }: QuickDatePickerProps) {
+  const id = useId();
+  const today = useLocalDay();
+  const tomorrow = getQuickDate(1, new Date(`${today}T12:00:00`));
   return (
     <div>
-      {label && (
-        <label className="text-xs font-medium text-muted mb-1.5 block">{label}</label>
-      )}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => onChange(todayDate)}
-          aria-pressed={isTodaySelected}
-          className={`rounded-full px-3 py-1 text-xs font-medium ${
-            isTodaySelected
-              ? "bg-primary text-white"
-              : "bg-surface-strong text-muted hover:bg-border-strong"
-          }`}
-        >
-          今日
-        </button>
-        <button
-          type="button"
-          onClick={() => onChange(tomorrowDate)}
-          aria-pressed={isTomorrowSelected}
-          className={`rounded-full px-3 py-1 text-xs font-medium ${
-            isTomorrowSelected
-              ? "bg-primary text-white"
-              : "bg-surface-strong text-muted hover:bg-border-strong"
-          }`}
-        >
-          明日
-        </button>
+      <label htmlFor={id} className="field-label">期限</label>
+      <div className="flex flex-wrap gap-2">
+        {[today, tomorrow].map((date, i) => (
+          <button
+            key={date}
+            type="button"
+            onClick={() => onChange(date)}
+            aria-pressed={value === date}
+            className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-full px-3 py-1 text-sm font-medium ${
+              value === date
+                ? "bg-primary-soft text-primary-dark"
+                : "bg-surface-strong text-muted hover:bg-border-strong"
+            }`}
+          >
+            {value === date && <Check size={14} aria-hidden="true" />}
+            {i === 0 ? "今日" : "明日"}
+          </button>
+        ))}
         <input
+          id={id}
           type="date"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 rounded border border-border-strong bg-surface px-3 py-1 text-sm text-foreground outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
+          className="min-h-10 min-w-0 flex-[1_0_10rem] rounded border border-border-strong bg-surface px-2 text-base text-foreground focus:border-focus focus:ring-2 focus:ring-focus/15"
         />
-        {showClear && value && (
+        {value && (
           <button
             type="button"
             onClick={() => onChange("")}
-            className="text-xs text-subtle hover:text-foreground"
+            className="min-h-10 px-1.5 text-sm text-muted underline underline-offset-4 hover:text-foreground"
           >
-            クリア
+            期限を解除
           </button>
         )}
       </div>

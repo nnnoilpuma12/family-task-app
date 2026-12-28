@@ -80,14 +80,14 @@ export function ConfirmDialog({
           >
             <h2
               id="confirm-dialog-title"
-              className="text-lg font-bold text-foreground"
+              className="text-lg font-bold text-foreground [overflow-wrap:anywhere]"
             >
               {title}
             </h2>
             {description && (
               <p
                 id="confirm-dialog-description"
-                className="mt-2 text-sm leading-relaxed text-muted"
+                className="mt-2 text-sm leading-relaxed text-muted [overflow-wrap:anywhere]"
               >
                 {description}
               </p>

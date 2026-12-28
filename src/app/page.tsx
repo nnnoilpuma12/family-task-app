@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { Settings, ArrowUpDown, Check, BookMarked } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
+import { formatNumber } from "@/lib/format-number";
 import { createClient } from "@/lib/supabase/client";
 import { CategoryTabs } from "@/components/category/category-tabs";
 import { TaskList } from "@/components/task/task-list";
@@ -64,7 +65,7 @@ export default function Home() {
   const SORT_SHORT_LABELS: Record<string, string> = {
     created_desc: "新しい順",
     created_asc:  "古い順",
-    due_date:     "期日順",
+    due_date:     "期限順",
   };
 
   // Indicator refs for swipe ↔ tab sync
@@ -192,8 +193,9 @@ export default function Home() {
     await refetchRecommendations();
   }, [addTask, profile?.id, refetchRecommendations]);
 
-  const handleDeleteAllDone = useCallback(async () => {
-    const doneSnapshot = tasks.filter((t) => t.is_done);
+  const handleDeleteAllDone = useCallback(async (ids: string[]) => {
+    const confirmed = new Set(ids);
+    const doneSnapshot = tasks.filter((t) => t.is_done && confirmed.has(t.id));
     if (doneSnapshot.length === 0) return;
 
     // 1 件ずつ削除すると「もっと見る」で読み込んだぶんだけリクエストが同時に飛ぶため、
@@ -205,7 +207,7 @@ export default function Home() {
       return;
     }
 
-    toast(`完了済み${deleted.length}件を削除しました`, {
+    toast(`完了済み${formatNumber(deleted.length)}件を削除しました`, {
       action: {
         label: "元に戻す",
         onClick: () => {

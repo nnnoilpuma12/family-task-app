@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { formatDueDate, getQuickDate } from "@/lib/date";
+import { formatDueDate, getDueDateInfo, getQuickDate } from "@/lib/date";
 
 describe("formatDueDate", () => {
   beforeEach(() => {
@@ -30,6 +30,19 @@ describe("formatDueDate", () => {
 
   it("過去の日付も M/D 形式で返す", () => {
     expect(formatDueDate("2024-03-20T00:00:00Z")).toBe("3/20");
+  });
+});
+
+describe("暦日としての期限", () => {
+  it("同じ月日でも年が違えば区別する", () => {
+    expect(getDueDateInfo("2025-01-05", "2026-12-28")).toEqual({ label: "2025/1/5", status: "overdue" });
+    expect(getDueDateInfo("2027-01-05", "2026-12-28")).toEqual({ label: "2027/1/5", status: "other" });
+  });
+
+  it("日付だけの値をUTCの瞬間として解釈しない", () => {
+    expect(getDueDateInfo("2026-12-28", "2026-12-28").label).toBe("今日");
+    expect(getDueDateInfo("2027-01-01", "2026-12-31").label).toBe("明日");
+    expect(getDueDateInfo("2028-02-29", "2028-02-28").status).toBe("tomorrow");
   });
 });
 

@@ -9,7 +9,7 @@ export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "manual", label: "手動（並び替え可）" },
   { value: "created_desc", label: "追加順（新しい順）" },
   { value: "created_asc", label: "追加順（古い順）" },
-  { value: "due_date", label: "期日順" },
+  { value: "due_date", label: "期限順" },
 ];
 
 export function useSort() {
