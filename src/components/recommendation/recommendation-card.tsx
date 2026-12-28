@@ -4,7 +4,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { CategoryPicker } from "@/components/task/category-picker";
 import { Button } from "@/components/ui/button";
-import type { TaskRecommendation } from "@/types";
+import { formatNumber } from "@/lib/format-number";
+import type { Category, TaskRecommendation } from "@/types";
 
 export interface RecommendationActions {
   onAccept: (rec: TaskRecommendation, categoryId: string) => Promise<void>;
@@ -46,7 +47,7 @@ export function RecommendationCard({
       <div>
         <p className="text-sm font-semibold text-foreground">{recommendation.latest_title}</p>
         <p className="mt-0.5 text-xs text-muted">
-          前回の完了から{recommendation.days_since_last}日 · 約{days}日ごと
+          前回の完了から{formatNumber(recommendation.days_since_last)}日 · 約{formatNumber(days)}日ごと
         </p>
       </div>
       {original ? (
@@ -64,7 +65,7 @@ export function RecommendationCard({
       )}
       <div className="flex flex-wrap items-center justify-end gap-1">
         <Button variant="ghost" size="sm" disabled={pending} onClick={() => run("dismiss")}>
-          {days}日間スキップ
+          {formatNumber(days)}日間スキップ
         </Button>
         <Button variant="secondary" size="sm" disabled={!destination || pending} onClick={() => run("add")}>
           {destination && destination.name.length <= 8 ? `${destination.name}に追加` : "タスクに追加"}

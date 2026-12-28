@@ -1,7 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import { removeCurrentPushSubscription } from "@/lib/push-subscription";
+
+// ブラウザの機能はページ内では変化しない。SSR と初回描画は非表示で合わせる。
+const subscribeSupport = () => () => {};
+const supportsPush = () =>
+  "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+const serverSupport = () => false;
 
 function getInitialPermission(): NotificationPermission {
   if (typeof window !== "undefined" && "Notification" in window) {
@@ -16,7 +22,7 @@ export function usePushNotification() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator) || !("Notification" in window)) return;
+    if (!supportsPush()) return;
     if (Notification.permission !== "granted") return;
 
     let cancelled = false;
@@ -29,7 +35,7 @@ export function usePushNotification() {
   }, []);
 
   const subscribe = useCallback(async () => {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return false;
+    if (!supportsPush()) return false;
 
     if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
       throw new Error("VAPID_NOT_SET");
@@ -88,7 +94,7 @@ export function usePushNotification() {
     }
   }, []);
 
-  const isSupported = typeof window !== "undefined" && "Notification" in window && "serviceWorker" in navigator;
+  const isSupported = useSyncExternalStore(subscribeSupport, supportsPush, serverSupport);
 
   return { permission, isSubscribed, isSupported, isLoading, subscribe, unsubscribe };
 }

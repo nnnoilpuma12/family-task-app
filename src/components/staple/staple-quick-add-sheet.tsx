@@ -72,7 +72,7 @@ function QuickAddForm({ item, categories, onClose, onConfirm }: {
             placeholder="数量"
             min="0"
             step="0.5"
-            className="flex-1 rounded border border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-subtle outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
+            className="min-w-0 flex-1 rounded border border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-subtle outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
           />
           {item.default_unit && (
             <span className="text-sm text-muted">{item.default_unit}</span>

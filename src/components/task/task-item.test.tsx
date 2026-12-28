@@ -50,7 +50,7 @@ vi.mock("@dnd-kit/utilities", () => ({
 }));
 
 const HOUSEHOLD_ID = "household-1";
-const TODAY = new Date("2026-08-07T09:00:00Z");
+const TODAY = new Date("2026-08-07T12:00:00");
 
 function makeTask(overrides: Partial<Task> = {}): Task {
   return {

@@ -1,13 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.use({ hasTouch: true, viewport: { width: 320, height: 844 } });
 
-test("タスク入力と定番品のアイコンが狭い画面でも操作できる", async ({ page }) => {
+async function login(page: Page) {
   await page.goto("/login");
   await page.getByLabel("メールアドレス").fill("test@example.com");
   await page.getByLabel("パスワード").fill("password");
   await page.getByRole("button", { name: "ログイン", exact: true }).click();
-  await expect(page.getByRole("tab", { name: "買い物" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "買い物" })).toHaveAttribute("aria-selected", "true");
+}
+
+test("タスク入力と定番品のアイコンが狭い画面でも操作できる", async ({ page }) => {
+  await login(page);
 
   await page.getByRole("button", { name: "タスクを追加", exact: true }).tap();
   const create = page.getByRole("dialog", { name: "タスクを追加" });
@@ -41,4 +45,45 @@ test("タスク入力と定番品のアイコンが狭い画面でも操作で�
   }
   await milk.click();
   await expect(form.getByRole("button", { name: "アイコンを選択" })).toHaveText("🥛");
+});
+
+test("再提案の保存失敗から再試行し、「開く」で追加先へ移動する", async ({ page }) => {
+  // テスト用世帯のカテゴリはそのまま使い、履歴と書き込み結果だけを固定する。
+  const title = "再提案テストの牛乳";
+  await page.route("**/rest/v1/rpc/get_recurring_recommendations*", (route) =>
+    route.fulfill({ json: [{
+      latest_title: title, normalized_title: title, latest_category_id: null,
+      latest_memo: null, median_interval_days: 7, days_since_last: 8,
+      completion_count: 4, last_completed_at: "2026-08-01T00:00:00Z",
+    }] })
+  );
+  let writes = 0;
+  await page.route("**/rest/v1/tasks?*", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    writes++;
+    if (writes === 1) return route.fulfill({ status: 400, json: { message: "test failure" } });
+    const now = new Date().toISOString();
+    return route.fulfill({ json: {
+      ...route.request().postDataJSON(), is_done: false, sort_order: 0,
+      completed_at: null, created_at: now, updated_at: now, due_date: null, url: null,
+    } });
+  });
+  await login(page);
+  await page.getByText(/完了履歴からの提案/).click();
+  const add = page.getByRole("button", { name: "料理に追加" });
+  const choose = page.getByRole("button", { name: "料理", exact: true });
+  await choose.click();
+  await add.click();
+  await expect(page.getByText("タスクの追加に失敗しました")).toBeVisible();
+  await expect(page.getByRole("button", { name: "開く", exact: true })).toHaveCount(0);
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  // 楽観的更新で一度候補が消えても、失敗後は再度選択できる。
+  await choose.click();
+  await add.press("Enter");
+  await expect(page.getByText("「料理」に追加しました")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "買い物" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "開く", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "料理" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: `「${title}」の詳細を開く` })).toBeVisible();
+  expect(writes).toBe(2);
 });
