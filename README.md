@@ -174,6 +174,8 @@ VAPID 鍵は `npx web-push generate-vapid-keys` で生成できる。
 
 UI/UXの調査結果・優先順位・実施計画は [UI/UX改善計画](docs/UI_UX_IMPROVEMENT_PLAN.md) を参照。
 
+ホーム画面の改善案と実装手順は [家族タスクのUI改善指示書（現行・試作の比較図付き）](docs/ui-refinement-guide.md) を参照。
+
 ## パフォーマンス調査
 
 - [コードベース TODO 監査・対応状況（2026-10-09）](docs/codebase-todo-audit-2026-10-09.md)

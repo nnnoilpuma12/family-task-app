@@ -8,37 +8,48 @@ import { formatNumber } from "@/lib/format-number";
 import type { Category, TaskRecommendation } from "@/types";
 
 export interface RecommendationActions {
-  onAccept: (rec: TaskRecommendation, categoryId: string) => Promise<void>;
+  onAccept: (rec: TaskRecommendation, categoryId: string) => Promise<boolean | void>;
   onDismiss: (normalizedTitle: string, medianDays: number) => Promise<void>;
 }
 
 interface RecommendationCardProps extends RecommendationActions {
   recommendation: TaskRecommendation;
   categories: Category[];
+  busy?: boolean;
+  onSaving?: (rec: TaskRecommendation | null) => void;
+  onSaved?: () => void;
 }
 
 export function RecommendationCard({
-  recommendation, categories, onAccept, onDismiss,
+  recommendation, categories, onAccept, onDismiss, busy = false, onSaving, onSaved,
 }: RecommendationCardProps) {
   const [choice, setChoice] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
   const original = categories.find((cat) => cat.id === recommendation.latest_category_id);
   const destination = original ?? categories.find((cat) => cat.id === choice);
   const days = recommendation.median_interval_days;
 
   const run = async (action: "add" | "dismiss") => {
-    if (pending) return;
-    setPending(true);
+    if (busy) return;
+    setError("");
+    onSaving?.(recommendation);
     try {
       if (action === "dismiss") {
         await onDismiss(recommendation.normalized_title, days);
       } else if (destination) {
-        await onAccept(recommendation, destination.id);
+        const success = await onAccept(recommendation, destination.id);
+        if (success === false) {
+          setError("追加できませんでした。もう一度お試しください。");
+          return;
+        }
       }
+      onSaved?.();
     } catch {
-      toast.error(action === "dismiss" ? "提案をスキップできませんでした" : "タスクを追加できませんでした");
+      const message = action === "dismiss" ? "提案をスキップできませんでした" : "タスクを追加できませんでした";
+      setError(message);
+      toast.error(message);
     } finally {
-      setPending(false);
+      onSaving?.(null);
     }
   };
 
@@ -63,11 +74,12 @@ export function RecommendationCard({
           onChange={setChoice}
         />
       )}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex flex-wrap items-center justify-end gap-1">
-        <Button variant="ghost" size="sm" disabled={pending} onClick={() => run("dismiss")}>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => run("dismiss")}>
           {formatNumber(days)}日間スキップ
         </Button>
-        <Button variant="secondary" size="sm" disabled={!destination || pending} onClick={() => run("add")}>
+        <Button variant="secondary" size="sm" disabled={!destination || busy} onClick={() => run("add")}>
           {destination && destination.name.length <= 8 ? `${destination.name}に追加` : "タスクに追加"}
         </Button>
       </div>

@@ -47,6 +47,57 @@ test("タスク入力と定番品のアイコンが狭い画面でも操作で�
   await expect(form.getByRole("button", { name: "アイコンを選択" })).toHaveText("🥛");
 });
 
+test("提案の遅延到着とスキップで先頭タスクが動かない", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route("**/rest/v1/rpc/get_recurring_recommendations*", async (route) => {
+    await promise;
+    await route.fulfill({ json: Array.from({ length: 5 }, (_, index) => ({
+      latest_title: `提案${index}`, normalized_title: `提案${index}`, latest_category_id: null,
+      latest_memo: null, median_interval_days: 7, days_since_last: 8,
+      completion_count: 4, last_completed_at: "2026-08-01T00:00:00Z",
+    })) });
+  });
+  await page.route("**/rest/v1/tasks?*", (route) => route.fulfill({ json: [{
+    id: "test-task", category_id: "test-category", title: "牛乳を買う", is_done: false,
+    sort_order: 0, created_at: "2026-08-01T00:00:00Z",
+  }] }));
+  await page.route("**/rest/v1/categories?*", (route) => route.fulfill({ json: [{
+    id: "test-category", name: "買い物", color: "#ef4444", sort_order: 0,
+  }] }));
+  let writes = 0;
+  await page.route("**/rest/v1/dismissed_recommendations*", (route) => {
+    writes++;
+    return writes === 1
+      ? route.fulfill({ status: 400, json: { message: "test failure" } })
+      : route.fulfill({ status: 201 });
+  });
+  await login(page);
+  const row = page.locator("[data-task-item]").first();
+  const top = async () => row.evaluate((element) => element.getBoundingClientRect().top);
+  await expect(page.getByRole("heading", { name: "未完了 1件" })).toBeVisible();
+  await expect(row).toBeVisible();
+  const initial = await top();
+  resolve();
+  const trigger = page.getByRole("button", { name: /家族への提案/ });
+  await expect(trigger).toHaveText(/5件/);
+  expect(Math.abs(await top() - initial)).toBeLessThanOrEqual(1);
+  await trigger.tap();
+  const sheet = page.getByRole("dialog", { name: "家族への提案" });
+  const skip = sheet.getByRole("button", { name: "7日間スキップ" });
+  await skip.first().click();
+  await expect(sheet.getByRole("alert")).toBeVisible();
+  await expect(skip).toHaveCount(5);
+  for (let count = 4; count >= 0; count--) {
+    await skip.first().click();
+    await expect(skip).toHaveCount(count);
+  }
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toHaveCount(0);
+  expect(Math.abs(await top() - initial)).toBeLessThanOrEqual(1);
+  expect(writes).toBe(6);
+});
+
 test("再提案の保存失敗から再試行し、「開く」で追加先へ移動する", async ({ page }) => {
   // テスト用世帯のカテゴリはそのまま使い、履歴と書き込み結果だけを固定する。
   const title = "再提案テストの牛乳";
@@ -69,17 +120,21 @@ test("再提案の保存失敗から再試行し、「開く」で追加先へ�
     } });
   });
   await login(page);
-  await page.getByText(/完了履歴からの提案/).click();
-  const add = page.getByRole("button", { name: "料理に追加" });
-  const choose = page.getByRole("button", { name: "料理", exact: true });
+  await page.getByRole("button", { name: "家族への提案 1件" }).click();
+  const sheet = page.getByRole("dialog", { name: "家族への提案" });
+  const add = sheet.getByRole("button", { name: "料理に追加" });
+  const choose = sheet.getByRole("button", { name: "料理", exact: true });
   await choose.click();
   await add.click();
   await expect(page.getByText("タスクの追加に失敗しました")).toBeVisible();
   await expect(page.getByRole("button", { name: "開く", exact: true })).toHaveCount(0);
   await expect(page.getByText(title, { exact: true })).toBeVisible();
-  // 楽観的更新で一度候補が消えても、失敗後は再度選択できる。
-  await choose.click();
+  // 楽観的更新中もシートと選択した追加先を保持する。
+  await expect(sheet.getByRole("alert")).toBeVisible();
+  await expect(choose).toHaveAttribute("aria-pressed", "true");
   await add.press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("heading", { name: /未完了/ })).toBeFocused();
   await expect(page.getByText("「料理」に追加しました")).toBeVisible();
   await expect(page.getByRole("tab", { name: "買い物" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("button", { name: "開く", exact: true }).click();
