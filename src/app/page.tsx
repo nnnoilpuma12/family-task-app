@@ -201,11 +201,12 @@ export default function Home() {
     return result;
   }, [updateTask, refetchRecommendations]);
   const handleAcceptRecommendation = useCallback(async (rec: TaskRecommendation, categoryId: string) => {
-    await handleSubmit({
+    const result = await handleSubmit({
       title: rec.latest_title,
       category_id: categoryId,
       memo: rec.latest_memo,
     });
+    return !result.error;
   }, [handleSubmit]);
 
   const handleDeleteAllDone = useCallback(async (ids: string[]) => {
@@ -311,15 +312,15 @@ export default function Home() {
       </header>
 
       {/* Task List */}
-      <main className="pt-2 mx-auto w-full md:max-w-2xl">
-        {!tasksLoading && !recsLoading && (
-          <RecommendationSection
-            recommendations={visibleRecommendations}
-            categories={categories}
-            onAccept={handleAcceptRecommendation}
-            onDismiss={dismissRecommendation}
-          />
-        )}
+      <main className="mx-auto w-full md:max-w-2xl">
+        <RecommendationSection
+          key={householdId}
+          pendingCount={tasksLoading ? null : tasks.filter((task) => !task.is_done).length}
+          recommendations={tasksLoading || recsLoading ? [] : visibleRecommendations}
+          categories={categories}
+          onAccept={handleAcceptRecommendation}
+          onDismiss={dismissRecommendation}
+        />
         <SwipeableTaskContainer
           categories={categories}
           selectedCategoryId={selectedCategoryId}
