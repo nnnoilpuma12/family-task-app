@@ -1,11 +1,17 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(14);
+select plan(19);
 
 select ok(
   not has_function_privilege('anon', 'public.create_default_categories(uuid)', 'EXECUTE'),
   'legacy category creation RPC is not callable by anon'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.verify_invite_code(text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.verify_invite_code(text)', 'EXECUTE'),
+  'the unused invite verification RPC is not callable by API roles'
 );
 
 insert into public.households (id, name, invite_code, invite_code_expires_at)
@@ -20,6 +26,33 @@ values ('c0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-0000000
 
 set local role authenticated;
 set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000001';
+
+with renamed as (
+  update public.households set name = 'renamed household'
+  where id = 'b0000000-0000-0000-0000-000000000001' returning name
+)
+select is((select name from renamed), 'renamed household',
+  'a household member can rename their household and read the updated row');
+
+select throws_ok(
+  $$ update public.households set invite_code = null
+     where id = 'b0000000-0000-0000-0000-000000000001' $$,
+  '42501', 'permission denied for table households',
+  'a household member cannot directly update their invite code'
+);
+
+select throws_ok(
+  $$ update public.households set invite_code_expires_at = null
+     where id = 'b0000000-0000-0000-0000-000000000001' $$,
+  '42501', 'permission denied for table households',
+  'a household member cannot directly update their invite expiry'
+);
+
+select throws_ok(
+  $$ insert into public.households (name) values ('direct creation') $$,
+  '42501', 'permission denied for table households',
+  'a client cannot create a household outside the creation RPC'
+);
 
 select ok(
   char_length(public.generate_invite_code('b0000000-0000-0000-0000-000000000001')) = 16,
